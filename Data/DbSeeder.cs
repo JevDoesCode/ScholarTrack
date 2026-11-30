@@ -1,0 +1,47 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using ScholarTrack.Models;
+
+namespace ScholarTrack.Data;
+
+public static class DbSeeder
+{
+    public static async Task SeedAsync(IServiceProvider services)
+    {
+        var db = services.GetRequiredService<ApplicationDbContext>();
+        var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+
+        foreach (var role in new[] { AppRoles.Student, AppRoles.Evaluator, AppRoles.Admin })
+        {
+            if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
+        }
+
+        await EnsureUserAsync(users, "student@scholartrack.local", "Student@123", "Demo Student", AppRoles.Student, "2026-00123");
+        await EnsureUserAsync(users, "evaluator@scholartrack.local", "Evaluator@123", "Demo Evaluator", AppRoles.Evaluator, null);
+        await EnsureUserAsync(users, "admin@scholartrack.local", "Admin@123", "Demo Admin", AppRoles.Admin, null);
+
+        if (!await db.Programs.AnyAsync())
+        {
+            db.Programs.AddRange(
+                new ScholarshipProgram { Name = "CHED TES", MaxGwa = 2.50m, AllowedCourses = "", AllowedYearLevels = "1,2,3,4" },
+                new ScholarshipProgram { Name = "CHED TDP", MaxGwa = 2.50m, AllowedCourses = "", AllowedYearLevels = "1,2,3,4" },
+                new ScholarshipProgram { Name = "DOST-SEI", MaxGwa = 1.75m, AllowedCourses = "BSIT", AllowedYearLevels = "1,2,3,4" },
+                new ScholarshipProgram { Name = "LGU Grant", MaxGwa = 2.75m, AllowedCourses = "", AllowedYearLevels = "1,2,3,4" });
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task EnsureUserAsync(
+        UserManager<ApplicationUser> users, string email, string password, string fullName, string role, string? studentId)
+    {
+        if (await users.FindByEmailAsync(email) != null) return;
+
+        var user = new ApplicationUser
+        {
+            UserName = email, Email = email, EmailConfirmed = true, FullName = fullName, StudentId = studentId
+        };
+        var result = await users.CreateAsync(user, password);
+        if (result.Succeeded) await users.AddToRoleAsync(user, role);
+    }
+}

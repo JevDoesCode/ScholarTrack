@@ -1,0 +1,27 @@
+@model List<ScholarshipProgram>
+@{
+    ViewData["Title"] = "Programs";
+}
+
+<h1>Programs and eligibility rules</h1>
+<p class="muted">These rules are checked automatically when a student submits an application.</p>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>Program</th><th>Maximum GWA</th><th>Allowed courses</th><th>Allowed year levels</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model)
+            {
+                <tr>
+                    <td>@p.Name</td>
+                    <td>@p.MaxGwa.ToString("0.00")</td>
+                    <td>@(string.IsNullOrWhiteSpace(p.AllowedCourses) ? "Any" : p.AllowedCourses)</td>
+                    <td>@(string.IsNullOrWhiteSpace(p.AllowedYearLevels) ? "Any" : p.AllowedYearLevels)</td>
+                    <td><a asp-action="Edit" asp-route-id="@p.ProgramId">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

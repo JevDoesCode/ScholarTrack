@@ -1,18 +1,18 @@
-@model Scholar
+@model ScholarApplication
 @{
-    ViewData["Title"] = "Delete scholar";
+    ViewData["Title"] = "Remove scholar";
 }
 
-<h1>Delete scholar</h1>
+<h1>Remove scholar</h1>
 
 <p>
-    Delete <strong>@Model.FullName</strong> (@Model.Program, year @Model.YearLevel)?
-    This cannot be undone.
+    Remove <strong>@Model.User?.FullName</strong> (@Model.Program?.Name, year @Model.YearLevel) from the registry?
+    The record is kept in the database but hidden from the lists.
 </p>
 
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+<form asp-action="Delete" asp-route-id="@Model.ApplicationId" method="post">
     <div class="actions">
-        <button type="submit">Delete</button>
+        <button type="submit">Remove</button>
         <a asp-action="Index">Cancel</a>
     </div>
 </form>

@@ -1,0 +1,34 @@
+@model CreateUserViewModel
+@{
+    ViewData["Title"] = "Add user";
+}
+
+<h1>Add evaluator or admin</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+
+    <label asp-for="FullName"></label>
+    <input asp-for="FullName" />
+    <span asp-validation-for="FullName" class="error"></span>
+
+    <label asp-for="Email"></label>
+    <input asp-for="Email" />
+    <span asp-validation-for="Email" class="error"></span>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="new-password" />
+    <span asp-validation-for="Password" class="error"></span>
+
+    <label asp-for="Role"></label>
+    <select asp-for="Role">
+        <option>Evaluator</option>
+        <option>Admin</option>
+    </select>
+    <span asp-validation-for="Role" class="error"></span>
+
+    <div class="actions">
+        <button type="submit">Create account</button>
+        <a asp-action="Index">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,32 @@
+@model ProgramInputModel
+@{
+    ViewData["Title"] = "Edit program";
+}
+
+<h1>Edit @Model.Name</h1>
+
+<form asp-action="Edit" asp-route-id="@Model.ProgramId" method="post">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+    <input type="hidden" asp-for="ProgramId" />
+
+    <label asp-for="Name"></label>
+    <input asp-for="Name" />
+    <span asp-validation-for="Name" class="error"></span>
+
+    <label asp-for="MaxGwa"></label>
+    <input asp-for="MaxGwa" type="number" step="0.01" min="1" max="5" />
+    <span asp-validation-for="MaxGwa" class="error"></span>
+
+    <label asp-for="AllowedCourses"></label>
+    <input asp-for="AllowedCourses" />
+    <span asp-validation-for="AllowedCourses" class="error"></span>
+
+    <label asp-for="AllowedYearLevels"></label>
+    <input asp-for="AllowedYearLevels" />
+    <span asp-validation-for="AllowedYearLevels" class="error"></span>
+
+    <div class="actions">
+        <button type="submit">Save changes</button>
+        <a asp-action="Index">Cancel</a>
+    </div>
+</form>
