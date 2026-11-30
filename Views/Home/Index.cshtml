@@ -1,0 +1,38 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1>Welcome, @Model.Name</h1>
+<p class="muted">Signed in as @Model.Role</p>
+
+<div class="stats">
+    @foreach (var stat in Model.Stats)
+    {
+        <div class="card">
+            <strong class="big">@stat.Value</strong>
+            <span class="muted">@stat.Label</span>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <strong>Quick links</strong>
+    <p>
+        @if (Model.Role == AppRoles.Student)
+        {
+            <a class="btn" asp-controller="Applications" asp-action="Create">New application</a>
+            <a class="btn" asp-controller="Applications" asp-action="Index">My applications</a>
+        }
+        else
+        {
+            <a class="btn" asp-controller="Applications" asp-action="Index">Review queue</a>
+            <a class="btn" asp-controller="Scholars" asp-action="Index">Scholar registry</a>
+            @if (Model.Role == AppRoles.Admin)
+            {
+                <a class="btn" asp-controller="Programs" asp-action="Index">Programs</a>
+                <a class="btn" asp-controller="Users" asp-action="Index">Users</a>
+            }
+        }
+    </p>
+</div>

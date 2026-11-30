@@ -1,3 +1,9 @@
+@{
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isStaff = User.IsInRole(AppRoles.Evaluator) || User.IsInRole(AppRoles.Admin);
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var role = isAdmin ? AppRoles.Admin : User.IsInRole(AppRoles.Evaluator) ? AppRoles.Evaluator : AppRoles.Student;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,9 +14,39 @@
 </head>
 <body>
     <header>
-        <a class="brand" asp-controller="Scholars" asp-action="Index">ScholarTrack</a>
+        <a class="brand" asp-controller="Home" asp-action="Index">ScholarTrack</a>
+        @if (isSignedIn)
+        {
+            <nav>
+                <a asp-controller="Home" asp-action="Index">Dashboard</a>
+                <a asp-controller="Applications" asp-action="Index">@(isStaff ? "Applications" : "My applications")</a>
+                @if (isStaff)
+                {
+                    <a asp-controller="Scholars" asp-action="Index">Scholars</a>
+                }
+                @if (isAdmin)
+                {
+                    <a asp-controller="Programs" asp-action="Index">Programs</a>
+                    <a asp-controller="Users" asp-action="Index">Users</a>
+                }
+            </nav>
+            <div class="user">
+                <span>@(User.Identity?.Name) (@role)</span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                    <button type="submit">Log out</button>
+                </form>
+            </div>
+        }
     </header>
     <main>
+        @if (TempData["Message"] is string message)
+        {
+            <p class="notice" role="status">@message</p>
+        }
+        @if (TempData["Error"] is string errorMessage)
+        {
+            <p class="flag" role="alert">@errorMessage</p>
+        }
         @RenderBody()
     </main>
 </body>
