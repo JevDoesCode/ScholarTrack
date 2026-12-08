@@ -7,7 +7,7 @@ using ScholarTrack.ViewModels;
 
 namespace ScholarTrack.Controllers;
 
-// Admin only: configure the eligibility rules for each scholarship program.
+// Admin only: eligibility rules, standing cut-offs, stipend amount and budget for each program.
 [Authorize(Roles = AppRoles.Admin)]
 public class ProgramsController : Controller
 {
@@ -25,16 +25,15 @@ public class ProgramsController : Controller
 
     public async Task<IActionResult> Edit(int id)
     {
-        var program = await _db.Programs.AsNoTracking().FirstOrDefaultAsync(p => p.ProgramId == id);
-        if (program == null) return NotFound();
+        var p = await _db.Programs.AsNoTracking().FirstOrDefaultAsync(x => x.ProgramId == id);
+        if (p == null) return NotFound();
 
         return View(new ProgramInputModel
         {
-            ProgramId = program.ProgramId,
-            Name = program.Name,
-            MaxGwa = program.MaxGwa,
-            AllowedCourses = program.AllowedCourses,
-            AllowedYearLevels = program.AllowedYearLevels
+            ProgramId = p.ProgramId, Name = p.Name, MaxGwa = p.MaxGwa,
+            AllowedCourses = p.AllowedCourses, AllowedYearLevels = p.AllowedYearLevels,
+            GoodMaxGwa = p.GoodMaxGwa, WarningMaxGwa = p.WarningMaxGwa, ProbationMaxGwa = p.ProbationMaxGwa,
+            StipendAmount = p.StipendAmount, TotalBudget = p.TotalBudget
         });
     }
 
@@ -50,6 +49,14 @@ public class ProgramsController : Controller
         {
             ModelState.AddModelError(nameof(input.AllowedYearLevels), "Use whole numbers from 1 to 5, separated by commas.");
         }
+        if (!(input.GoodMaxGwa < input.WarningMaxGwa && input.WarningMaxGwa < input.ProbationMaxGwa))
+        {
+            ModelState.AddModelError(nameof(input.GoodMaxGwa), "Cut-offs must increase: Good, then Warning, then Probation.");
+        }
+        if (input.TotalBudget < program.DisbursedAmount)
+        {
+            ModelState.AddModelError(nameof(input.TotalBudget), "The budget cannot be lower than the amount already disbursed.");
+        }
         if (!ModelState.IsValid)
         {
             input.ProgramId = id;
@@ -60,6 +67,11 @@ public class ProgramsController : Controller
         program.MaxGwa = input.MaxGwa;
         program.AllowedCourses = (input.AllowedCourses ?? string.Empty).Trim();
         program.AllowedYearLevels = string.Join(",", years);
+        program.GoodMaxGwa = input.GoodMaxGwa;
+        program.WarningMaxGwa = input.WarningMaxGwa;
+        program.ProbationMaxGwa = input.ProbationMaxGwa;
+        program.StipendAmount = input.StipendAmount;
+        program.TotalBudget = input.TotalBudget;
         await _db.SaveChangesAsync();
 
         TempData["Message"] = $"{program.Name} was updated.";

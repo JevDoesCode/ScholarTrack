@@ -19,13 +19,13 @@ public class ScholarsController : Controller
         _db = db;
     }
 
-    public async Task<IActionResult> Index(string? search, int? programId, AllowanceStatus? allowance, string? sort, int page = 1)
+    public async Task<IActionResult> Index(string? search, int? programId, PaymentStatus? stipend, string? sort, int page = 1)
     {
         search = search?.Trim();
         var sortKey = sort != null && ApplicationListViewModel.SortOptions.ContainsKey(sort) ? sort : "name";
 
         IQueryable<ScholarApplication> query = _db.Applications.AsNoTracking()
-            .Include(a => a.Program).Include(a => a.User)
+            .Include(a => a.Program).Include(a => a.User).Include(a => a.Disbursements)
             .Where(a => a.Status == ApplicationStatus.Approved);
 
         var overall = await query.CountAsync();
@@ -37,7 +37,10 @@ public class ScholarsController : Controller
                 : query.Where(a => a.User!.FullName.Contains(search) || a.StudentId.Contains(search));
         }
         if (programId.HasValue) query = query.Where(a => a.ProgramId == programId.Value);
-        if (allowance.HasValue) query = query.Where(a => a.Allowance == allowance.Value);
+        if (stipend.HasValue)
+        {
+            query = query.Where(a => a.Disbursements.Any(d => d.Term == ScholarOptions.CurrentTerm && d.PaymentStatus == stipend.Value));
+        }
 
         query = sortKey switch
         {
@@ -57,7 +60,7 @@ public class ScholarsController : Controller
             Programs = await _db.Programs.AsNoTracking().OrderBy(p => p.Name).ToListAsync(),
             Search = search,
             ProgramId = programId,
-            Allowance = allowance,
+            Stipend = stipend,
             Sort = sortKey,
             Page = page,
             PageSize = PageSize,
@@ -68,45 +71,16 @@ public class ScholarsController : Controller
         return View(model);
     }
 
-    // Admin only. Students and evaluators get HTTP 403.
+    // Admin only (students and evaluators get HTTP 403). Releasing now happens in the stipend hub.
     [HttpGet, Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> ReleaseAllowance(int id)
-    {
-        var scholar = await FindScholarAsync(id);
-        return scholar == null ? NotFound() : View(scholar);
-    }
-
-    [HttpPost, ActionName("ReleaseAllowance"), ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> ReleaseAllowanceConfirmed(int id)
-    {
-        var scholar = await _db.Applications.FirstOrDefaultAsync(a => a.ApplicationId == id && a.Status == ApplicationStatus.Approved);
-        if (scholar == null) return NotFound();
-
-        scholar.Allowance = AllowanceStatus.Released;
-        await _db.SaveChangesAsync();
-        TempData["Message"] = "Allowance released.";
-        return RedirectToAction(nameof(Index));
-    }
-
-    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin)]
-    public async Task<IActionResult> SetPending(int id, string? returnUrl)
-    {
-        var scholar = await _db.Applications.FirstOrDefaultAsync(a => a.ApplicationId == id && a.Status == ApplicationStatus.Approved);
-        if (scholar == null) return NotFound();
-
-        scholar.Allowance = AllowanceStatus.Pending;
-        await _db.SaveChangesAsync();
-        TempData["Message"] = "Allowance set back to Pending.";
-        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
-            ? LocalRedirect(returnUrl)
-            : RedirectToAction(nameof(Index));
-    }
+    public IActionResult ReleaseAllowance(int id) => RedirectToAction("Index", "Stipends");
 
     // Soft delete: the record stays in the database but disappears from the registry.
     [HttpGet, Authorize(Roles = AppRoles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
-        var scholar = await FindScholarAsync(id);
+        var scholar = await _db.Applications.AsNoTracking().Include(a => a.Program).Include(a => a.User)
+            .FirstOrDefaultAsync(a => a.ApplicationId == id && a.Status == ApplicationStatus.Approved);
         return scholar == null ? NotFound() : View(scholar);
     }
 
@@ -121,8 +95,4 @@ public class ScholarsController : Controller
         TempData["Message"] = "Scholar removed from the registry.";
         return RedirectToAction(nameof(Index));
     }
-
-    private Task<ScholarApplication?> FindScholarAsync(int id) =>
-        _db.Applications.AsNoTracking().Include(a => a.Program).Include(a => a.User)
-            .FirstOrDefaultAsync(a => a.ApplicationId == id && a.Status == ApplicationStatus.Approved);
 }

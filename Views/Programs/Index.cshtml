@@ -3,22 +3,27 @@
     ViewData["Title"] = "Programs";
 }
 
-<h1>Programs and eligibility rules</h1>
-<p class="muted">These rules are checked automatically when a student submits an application.</p>
+<h1>Programs, rules and budgets</h1>
+<p class="muted">Eligibility is checked when a student submits. Standing cut-offs and budgets drive stipend holds and releases.</p>
 
-<div class="table-wrap">
+<div class="table-wrap card">
     <table>
         <thead>
-            <tr><th>Program</th><th>Maximum GWA</th><th>Allowed courses</th><th>Allowed year levels</th><th></th></tr>
+            <tr><th>Program</th><th>Max GWA</th><th>Courses</th><th>Standing cut-offs</th><th>Stipend</th><th>Budget</th><th>Allocated</th><th>Disbursed</th><th>Remaining</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var p in Model)
             {
                 <tr>
-                    <td>@p.Name</td>
+                    <td><strong>@p.Name</strong></td>
                     <td>@p.MaxGwa.ToString("0.00")</td>
                     <td>@(string.IsNullOrWhiteSpace(p.AllowedCourses) ? "Any" : p.AllowedCourses)</td>
-                    <td>@(string.IsNullOrWhiteSpace(p.AllowedYearLevels) ? "Any" : p.AllowedYearLevels)</td>
+                    <td>@p.GoodMaxGwa.ToString("0.00") / @p.WarningMaxGwa.ToString("0.00") / @p.ProbationMaxGwa.ToString("0.00")</td>
+                    <td>@p.StipendAmount.ToString("N2")</td>
+                    <td>@p.TotalBudget.ToString("N2")</td>
+                    <td>@p.AllocatedAmount.ToString("N2")</td>
+                    <td>@p.DisbursedAmount.ToString("N2")</td>
+                    <td><strong>@p.RemainingBudget.ToString("N2")</strong></td>
                     <td><a asp-action="Edit" asp-route-id="@p.ProgramId">Edit</a></td>
                 </tr>
             }

@@ -19,7 +19,7 @@ public class ApplicationListViewModel
     public string? Search { get; set; }
     public int? ProgramId { get; set; }
     public ApplicationStatus? Status { get; set; }
-    public AllowanceStatus? Allowance { get; set; }
+    public PaymentStatus? Stipend { get; set; }
     public string Sort { get; set; } = "name";
 
     public int Page { get; set; } = 1;
@@ -29,7 +29,7 @@ public class ApplicationListViewModel
     public int OverallCount { get; set; }
 
     public bool HasFilters =>
-        !string.IsNullOrWhiteSpace(Search) || ProgramId.HasValue || Status.HasValue || Allowance.HasValue;
+        !string.IsNullOrWhiteSpace(Search) || ProgramId.HasValue || Status.HasValue || Stipend.HasValue;
 
     public int FirstItem => TotalCount == 0 ? 0 : (Page - 1) * PageSize + 1;
     public int LastItem => Math.Min(Page * PageSize, TotalCount);
@@ -40,7 +40,7 @@ public class ApplicationListViewModel
         if (!string.IsNullOrWhiteSpace(Search)) values["search"] = Search;
         if (ProgramId.HasValue) values["programId"] = ProgramId.Value.ToString();
         if (Status.HasValue) values["status"] = Status.Value.ToString();
-        if (Allowance.HasValue) values["allowance"] = Allowance.Value.ToString();
+        if (Stipend.HasValue) values["stipend"] = Stipend.Value.ToString();
         if (Sort != "name") values["sort"] = Sort;
         return values;
     }

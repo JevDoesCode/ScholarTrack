@@ -17,17 +17,29 @@ public static class DbSeeder
             if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
         }
 
-        await EnsureUserAsync(users, "student@scholartrack.local", "Student@123", "Demo Student", AppRoles.Student, "2026-00123");
-        await EnsureUserAsync(users, "evaluator@scholartrack.local", "Evaluator@123", "Demo Evaluator", AppRoles.Evaluator, null);
-        await EnsureUserAsync(users, "admin@scholartrack.local", "Admin@123", "Demo Admin", AppRoles.Admin, null);
+        await EnsureUserAsync(users, "student@scholartrack.local", "Student@123", "Student Account", AppRoles.Student, "2026-00123");
+        await EnsureUserAsync(users, "evaluator@scholartrack.local", "Evaluator@123", "Evaluator Account", AppRoles.Evaluator, null);
+        await EnsureUserAsync(users, "admin@scholartrack.local", "Admin@123", "Administrator", AppRoles.Admin, null);
 
         if (!await db.Programs.AnyAsync())
         {
             db.Programs.AddRange(
-                new ScholarshipProgram { Name = "CHED TES", MaxGwa = 2.50m, AllowedCourses = "", AllowedYearLevels = "1,2,3,4" },
-                new ScholarshipProgram { Name = "CHED TDP", MaxGwa = 2.50m, AllowedCourses = "", AllowedYearLevels = "1,2,3,4" },
-                new ScholarshipProgram { Name = "DOST-SEI", MaxGwa = 1.75m, AllowedCourses = "BSIT", AllowedYearLevels = "1,2,3,4" },
-                new ScholarshipProgram { Name = "LGU Grant", MaxGwa = 2.75m, AllowedCourses = "", AllowedYearLevels = "1,2,3,4" });
+                new ScholarshipProgram { Name = "CHED TES", MaxGwa = 2.50m, AllowedYearLevels = "1,2,3,4", StipendAmount = 5000m, TotalBudget = 500000m },
+                new ScholarshipProgram { Name = "CHED TDP", MaxGwa = 2.50m, AllowedYearLevels = "1,2,3,4", StipendAmount = 4000m, TotalBudget = 400000m },
+                new ScholarshipProgram { Name = "DOST-SEI", MaxGwa = 1.75m, AllowedCourses = "BSIT", AllowedYearLevels = "1,2,3,4", StipendAmount = 8000m, TotalBudget = 800000m },
+                new ScholarshipProgram { Name = "LGU Grant", MaxGwa = 2.75m, AllowedYearLevels = "1,2,3,4", StipendAmount = 3000m, TotalBudget = 250000m });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RubricCriteria.AnyAsync())
+        {
+            foreach (var program in await db.Programs.ToListAsync())
+            {
+                db.RubricCriteria.AddRange(
+                    new RubricCriterion { ProgramId = program.ProgramId, Name = "Financial need", Weight = 50 },
+                    new RubricCriterion { ProgramId = program.ProgramId, Name = "Academic record", Weight = 30 },
+                    new RubricCriterion { ProgramId = program.ProgramId, Name = "Interview", Weight = 20 });
+            }
             await db.SaveChangesAsync();
         }
     }

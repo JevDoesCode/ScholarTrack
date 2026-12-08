@@ -2,12 +2,9 @@
 @{
     ViewData["Title"] = "Scholars";
     var isAdmin = User.IsInRole(AppRoles.Admin);
-    var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
-<div class="bar">
-    <h1>Scholars</h1>
-</div>
+<div class="bar"><h1>Scholars</h1></div>
 
 <form method="get" asp-action="Index" class="search" role="search">
     <div class="search-row">
@@ -21,11 +18,11 @@
             }
         </select>
 
-        <select name="allowance" aria-label="Allowance">
-            <option value="">All allowances</option>
-            @foreach (var al in Enum.GetValues<AllowanceStatus>())
+        <select name="stipend" aria-label="Stipend status">
+            <option value="">All stipends</option>
+            @foreach (var st in Enum.GetValues<PaymentStatus>())
             {
-                <option value="@al" selected="@(al == Model.Allowance)">@al</option>
+                <option value="@st" selected="@(st == Model.Stipend)">@st.Label()</option>
             }
         </select>
 
@@ -52,45 +49,36 @@ else
 {
     <p class="summary">Showing @(Model.FirstItem) to @(Model.LastItem) of @(Model.TotalCount) @(Model.HasFilters ? "matching " : "")scholars</p>
 
-    <div class="table-wrap">
+    <div class="table-wrap card">
         <table>
             <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Scholar</th>
-                    <th>Program</th>
-                    <th>Year</th>
-                    <th>GWA</th>
-                    <th>Allowance</th>
-                    <th>Actions</th>
-                </tr>
+                <tr><th>#</th><th>Scholar</th><th>Program</th><th>Year</th><th>GWA</th><th>Stipend (@ScholarOptions.CurrentTerm)</th><th>Actions</th></tr>
             </thead>
             <tbody>
                 @foreach (var s in Model.Items)
                 {
+                    var stipend = s.Disbursements.FirstOrDefault(d => d.Term == ScholarOptions.CurrentTerm);
                     <tr>
                         <td>@s.ApplicationId</td>
                         <td>@s.User?.FullName<br /><span class="muted">@s.StudentId</span></td>
                         <td>@s.Program?.Name</td>
                         <td>@s.YearLevel</td>
                         <td>@s.Gwa.ToString("0.00")</td>
-                        <td><span class="tag @(s.Allowance == AllowanceStatus.Released ? "tag-released" : "")">@s.Allowance</span></td>
+                        <td>
+                            @if (stipend == null)
+                            {
+                                <span class="muted">Not scheduled</span>
+                            }
+                            else
+                            {
+                                <span class="tag @(stipend.PaymentStatus == PaymentStatus.Released || stipend.PaymentStatus == PaymentStatus.Claimed ? "tag-released" : stipend.PaymentStatus == PaymentStatus.OnHold ? "tag-flag" : "")">@stipend.PaymentStatus.Label()</span>
+                            }
+                        </td>
                         <td>
                             <a asp-controller="Applications" asp-action="Details" asp-route-id="@s.ApplicationId">View</a>
                             @if (isAdmin)
                             {
-                                if (s.Allowance == AllowanceStatus.Pending)
-                                {
-                                    <a asp-action="ReleaseAllowance" asp-route-id="@s.ApplicationId">Release</a>
-                                }
-                                else
-                                {
-                                    <form asp-action="SetPending" asp-route-id="@s.ApplicationId" method="post" class="inline">
-                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                        <button type="submit">Set to Pending</button>
-                                    </form>
-                                }
-                                <a asp-action="Delete" asp-route-id="@s.ApplicationId">Delete</a>
+                                <a asp-action="Delete" asp-route-id="@s.ApplicationId">Remove</a>
                             }
                         </td>
                     </tr>

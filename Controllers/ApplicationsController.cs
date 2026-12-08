@@ -18,12 +18,14 @@ public class ApplicationsController : Controller
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
     private readonly IWebHostEnvironment _env;
+    private readonly NotificationService _notify;
 
-    public ApplicationsController(ApplicationDbContext db, UserManager<ApplicationUser> users, IWebHostEnvironment env)
+    public ApplicationsController(ApplicationDbContext db, UserManager<ApplicationUser> users, IWebHostEnvironment env, NotificationService notify)
     {
         _db = db;
         _users = users;
         _env = env;
+        _notify = notify;
     }
 
     private bool IsStaff => User.IsInRole(AppRoles.Evaluator) || User.IsInRole(AppRoles.Admin);
@@ -181,7 +183,7 @@ public class ApplicationsController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var app = await _db.Applications
-            .Include(a => a.Program).Include(a => a.User).Include(a => a.Documents).Include(a => a.Comments)
+            .Include(a => a.Program).Include(a => a.User).Include(a => a.Documents).Include(a => a.Comments).Include(a => a.Scores)
             .FirstOrDefaultAsync(a => a.ApplicationId == id);
         if (app == null) return NotFound();
 
@@ -193,6 +195,8 @@ public class ApplicationsController : Controller
         {
             return Forbid();
         }
+        ViewBag.Criteria = await _db.RubricCriteria.AsNoTracking()
+            .Where(c => c.ProgramId == app.ProgramId).OrderBy(c => c.CriterionId).ToListAsync();
         return View(app);
     }
 
@@ -352,6 +356,7 @@ public class ApplicationsController : Controller
         app.Status = next.Value;
         if (next == ApplicationStatus.Approved || next == ApplicationStatus.Rejected) app.DecidedAt = DateTime.UtcNow;
         if (!string.IsNullOrEmpty(comment)) AddCommentRecord(id, comment);
+        _notify.Add(app.UserId, $"Your application #{id} is now {next.Value.Label()}.");
         await _db.SaveChangesAsync();
 
         TempData["Message"] = $"Status changed to {next.Value.Label()}.";
@@ -374,6 +379,32 @@ public class ApplicationsController : Controller
 
         AddCommentRecord(id, message);
         await _db.SaveChangesAsync();
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // Weighted rubric score: sum(score x weight) / 100.
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Staff)]
+    public async Task<IActionResult> SaveScores(int id, List<decimal?> scores)
+    {
+        var app = await _db.Applications.Include(a => a.Scores).FirstOrDefaultAsync(a => a.ApplicationId == id);
+        if (app == null || app.Status == ApplicationStatus.Draft) return NotFound();
+
+        var criteria = await _db.RubricCriteria.Where(c => c.ProgramId == app.ProgramId).OrderBy(c => c.CriterionId).ToListAsync();
+        if (scores.Count != criteria.Count || scores.Any(s => s == null || s < 0 || s > 100))
+        {
+            TempData["Error"] = "Enter a score from 0 to 100 for every criterion.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        _db.RubricScores.RemoveRange(app.Scores);
+        for (var i = 0; i < criteria.Count; i++)
+        {
+            _db.RubricScores.Add(new RubricScore { ApplicationId = id, CriterionId = criteria[i].CriterionId, Score = scores[i]!.Value });
+        }
+        app.RubricScore = Math.Round(criteria.Select((c, i) => scores[i]!.Value * c.Weight / 100m).Sum(), 2);
+        await _db.SaveChangesAsync();
+
+        TempData["Message"] = $"Rubric saved. Weighted total {app.RubricScore:0.00} out of 100.";
         return RedirectToAction(nameof(Details), new { id });
     }
 

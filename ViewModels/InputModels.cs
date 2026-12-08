@@ -33,7 +33,7 @@ public class ProgramInputModel
     public string Name { get; set; } = string.Empty;
 
     [Range(typeof(decimal), "1", "5", ErrorMessage = "Maximum GWA must be from 1.00 to 5.00.")]
-    [Display(Name = "Maximum GWA")]
+    [Display(Name = "Maximum GWA to qualify")]
     public decimal MaxGwa { get; set; }
 
     [StringLength(200)]
@@ -43,6 +43,26 @@ public class ProgramInputModel
     [StringLength(50)]
     [Display(Name = "Allowed year levels (for example 1,2,3,4)")]
     public string? AllowedYearLevels { get; set; }
+
+    [Range(typeof(decimal), "1", "5", ErrorMessage = "Cut-offs must be from 1.00 to 5.00.")]
+    [Display(Name = "Good Standing up to GWA")]
+    public decimal GoodMaxGwa { get; set; }
+
+    [Range(typeof(decimal), "1", "5", ErrorMessage = "Cut-offs must be from 1.00 to 5.00.")]
+    [Display(Name = "Warning up to GWA")]
+    public decimal WarningMaxGwa { get; set; }
+
+    [Range(typeof(decimal), "1", "5", ErrorMessage = "Cut-offs must be from 1.00 to 5.00.")]
+    [Display(Name = "Probation up to GWA")]
+    public decimal ProbationMaxGwa { get; set; }
+
+    [Range(typeof(decimal), "0", "100000000", ErrorMessage = "Enter an amount of zero or more.")]
+    [Display(Name = "Stipend per scholar per term")]
+    public decimal StipendAmount { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000", ErrorMessage = "Enter an amount of zero or more.")]
+    [Display(Name = "Total budget")]
+    public decimal TotalBudget { get; set; }
 }
 
 public class CreateUserViewModel

@@ -14,34 +14,27 @@ public class ScholarApplication
     public int ProgramId { get; set; }
     public ScholarshipProgram? Program { get; set; }
 
-    [StringLength(30)]
-    public string StudentId { get; set; } = string.Empty;
-
-    [StringLength(50)]
-    public string Course { get; set; } = string.Empty;
-
+    [StringLength(30)] public string StudentId { get; set; } = string.Empty;
+    [StringLength(50)] public string Course { get; set; } = string.Empty;
     public int YearLevel { get; set; } = 1;
-
-    [Column(TypeName = "decimal(3,2)")]
-    public decimal Gwa { get; set; }
+    [Column(TypeName = "decimal(3,2)")] public decimal Gwa { get; set; }
 
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
 
-    // Set when the application is submitted.
     public bool IsEligible { get; set; } = true;
+    [StringLength(500)] public string EligibilityReasons { get; set; } = string.Empty;
 
-    [StringLength(500)]
-    public string EligibilityReasons { get; set; } = string.Empty;
-
-    // Used for approved scholars until stipend scheduling is added.
-    public AllowanceStatus Allowance { get; set; } = AllowanceStatus.Pending;
+    // Weighted evaluator score out of 100, set when rubric scores are saved.
+    [Column(TypeName = "decimal(5,2)")] public decimal? RubricScore { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? SubmittedAt { get; set; }
     public DateTime? DecidedAt { get; set; }
-
     public bool IsDeleted { get; set; }
 
     public List<ApplicationDocument> Documents { get; set; } = new();
     public List<ApplicationComment> Comments { get; set; } = new();
+    public List<RubricScore> Scores { get; set; } = new();
+    public List<TermGrade> TermGrades { get; set; } = new();
+    public List<Disbursement> Disbursements { get; set; } = new();
 }

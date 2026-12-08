@@ -16,23 +16,50 @@
     }
 </div>
 
-<div class="card">
-    <strong>Quick links</strong>
-    <p>
-        @if (Model.Role == AppRoles.Student)
+<div class="g2">
+    <div class="card">
+        <strong>Announcements</strong>
+        @if (Model.Announcements.Count == 0)
         {
-            <a class="btn" asp-controller="Applications" asp-action="Create">New application</a>
-            <a class="btn" asp-controller="Applications" asp-action="Index">My applications</a>
+            <p class="muted">No announcements yet.</p>
         }
-        else
+        @foreach (var a in Model.Announcements)
         {
-            <a class="btn" asp-controller="Applications" asp-action="Index">Review queue</a>
-            <a class="btn" asp-controller="Scholars" asp-action="Index">Scholar registry</a>
-            @if (Model.Role == AppRoles.Admin)
+            <div class="comment">
+                <strong>@a.Title</strong> <span class="muted">@a.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</span>
+                <p>@a.Body</p>
+            </div>
+        }
+        @if (Model.Role == AppRoles.Admin)
+        {
+            <form asp-action="PostAnnouncement" method="post">
+                <label for="title">New announcement</label>
+                <input id="title" name="title" maxlength="120" placeholder="Title" />
+                <textarea name="body" rows="2" maxlength="1000" placeholder="Message" aria-label="Message"></textarea>
+                <div class="actions"><button type="submit">Post</button></div>
+            </form>
+        }
+    </div>
+
+    <div class="card">
+        <strong>Quick links</strong>
+        <p class="actions">
+            @if (Model.Role == AppRoles.Student)
             {
-                <a class="btn" asp-controller="Programs" asp-action="Index">Programs</a>
-                <a class="btn" asp-controller="Users" asp-action="Index">Users</a>
+                <a class="btn" asp-controller="Applications" asp-action="Create">New application</a>
+                <a class="btn" asp-controller="Grades" asp-action="Index">GWA calculator</a>
+                <a class="btn" asp-controller="Stipends" asp-action="Mine">My stipends</a>
             }
-        }
-    </p>
+            else
+            {
+                <a class="btn" asp-controller="Applications" asp-action="Index">Review queue</a>
+                <a class="btn" asp-controller="Grades" asp-action="Verification">Verify grades</a>
+                @if (Model.Role == AppRoles.Admin)
+                {
+                    <a class="btn" asp-controller="Stipends" asp-action="Index">Stipends</a>
+                    <a class="btn" asp-controller="Billing" asp-action="Index">Billing</a>
+                }
+            }
+        </p>
+    </div>
 </div>
