@@ -1,0 +1,77 @@
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserMgr
+@{
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isStudent = User.IsInRole(AppRoles.Student);
+    var isStaff = User.IsInRole(AppRoles.Evaluator) || User.IsInRole(AppRoles.Admin);
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var role = isAdmin ? AppRoles.Admin : User.IsInRole(AppRoles.Evaluator) ? AppRoles.Evaluator : AppRoles.Student;
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var unread = 0;
+    if (isSignedIn)
+    {
+        var uid = UserMgr.GetUserId(User);
+        unread = await Db.Notifications.CountAsync(n => n.UserId == uid && !n.IsRead);
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - ScholarTrack</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="shell">
+        @if (isSignedIn)
+        {
+            <aside class="side">
+                <a class="brand" asp-controller="Home" asp-action="Index">ScholarTrack</a>
+                <nav aria-label="Main">
+                    <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" ? "on" : "")">Dashboard</a>
+                    <a asp-controller="Applications" asp-action="Index" class="@(ctrl == "Applications" ? "on" : "")">@(isStaff ? "Applications" : "My applications")</a>
+                    @if (isStudent)
+                    {
+                        <a asp-controller="Grades" asp-action="Index" class="@(ctrl == "Grades" ? "on" : "")">GWA calculator</a>
+                        <a asp-controller="Stipends" asp-action="Mine" class="@(ctrl == "Stipends" ? "on" : "")">My stipends</a>
+                    }
+                    @if (isStaff)
+                    {
+                        <a asp-controller="Scholars" asp-action="Index" class="@(ctrl == "Scholars" ? "on" : "")">Scholars</a>
+                        <a asp-controller="Grades" asp-action="Verification" class="@(ctrl == "Grades" ? "on" : "")">Grade verification</a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Stipends" asp-action="Index" class="@(ctrl == "Stipends" ? "on" : "")">Stipends</a>
+                        <a asp-controller="Billing" asp-action="Index" class="@(ctrl == "Billing" ? "on" : "")">Billing</a>
+                        <a asp-controller="Programs" asp-action="Index" class="@(ctrl == "Programs" ? "on" : "")">Programs</a>
+                        <a asp-controller="Users" asp-action="Index" class="@(ctrl == "Users" ? "on" : "")">Users</a>
+                    }
+                    <a asp-controller="Notifications" asp-action="Index" class="@(ctrl == "Notifications" ? "on" : "")">
+                        Notifications @if (unread > 0) { <span class="badge">@unread</span> }
+                    </a>
+                </nav>
+                <div class="usercard">
+                    <strong>@(User.Identity?.Name)</strong>
+                    <span>@role</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit">Log out</button>
+                    </form>
+                </div>
+            </aside>
+        }
+        <main class="content @(isSignedIn ? "" : "solo")">
+            @if (TempData["Message"] is string message)
+            {
+                <p class="notice" role="status">@message</p>
+            }
+            @if (TempData["Error"] is string errorMessage)
+            {
+                <p class="flag" role="alert">@errorMessage</p>
+            }
+            @RenderBody()
+        </main>
+    </div>
+</body>
+</html>

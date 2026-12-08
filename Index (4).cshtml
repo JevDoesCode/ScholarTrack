@@ -1,0 +1,84 @@
+@model StipendHubViewModel
+@{
+    ViewData["Title"] = "Stipends";
+}
+
+<div class="bar">
+    <h1>Stipends</h1>
+    <form asp-action="Generate" method="post">
+        <button type="submit">Generate stipends for @Model.Term</button>
+    </form>
+</div>
+<p class="muted">A stipend is on hold until the scholar's documents and grades are verified and their standing is Good Standing.</p>
+
+<h2>Program budgets</h2>
+<div class="table-wrap card">
+    <table>
+        <thead><tr><th>Program</th><th>Total</th><th>Allocated</th><th>Disbursed</th><th>Remaining</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Programs)
+            {
+                <tr>
+                    <td><strong>@p.Name</strong></td>
+                    <td>@p.TotalBudget.ToString("N2")</td>
+                    <td>@p.AllocatedAmount.ToString("N2")</td>
+                    <td>@p.DisbursedAmount.ToString("N2")</td>
+                    <td><strong>@p.RemainingBudget.ToString("N2")</strong></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2>Schedule for @Model.Term</h2>
+@if (Model.Items.Count == 0)
+{
+    <p>No stipends yet. Use the button above to schedule one for every approved scholar.</p>
+}
+else
+{
+    <div class="table-wrap card">
+        <table>
+            <thead><tr><th>Scholar</th><th>Program</th><th>Amount</th><th>Scheduled</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Items)
+                {
+                    <tr>
+                        <td>@d.Application?.User?.FullName<br /><span class="muted">@d.Application?.StudentId</span></td>
+                        <td>@d.Program?.Name</td>
+                        <td>@d.Amount.ToString("N2")</td>
+                        <td>@d.ScheduledDate.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <span class="tag @(d.PaymentStatus == PaymentStatus.Released || d.PaymentStatus == PaymentStatus.Claimed ? "tag-released" : d.PaymentStatus == PaymentStatus.OnHold ? "tag-flag" : "")">@d.PaymentStatus.Label()</span>
+                            @if (!string.IsNullOrEmpty(d.HoldReason))
+                            {
+                                <div class="muted">@d.HoldReason</div>
+                            }
+                        </td>
+                        <td>
+                            @if (d.PaymentStatus == PaymentStatus.Pending || d.PaymentStatus == PaymentStatus.OnHold)
+                            {
+                                <form asp-action="Release" asp-route-id="@d.DisbursementId" method="post" class="inline">
+                                    <button type="submit" disabled="@(d.PaymentStatus == PaymentStatus.OnHold)">Release</button>
+                                </form>
+                                <form asp-action="Remove" asp-route-id="@d.DisbursementId" method="post" class="inline">
+                                    <button type="submit">Remove</button>
+                                </form>
+                            }
+                            else if ((d.PaymentStatus == PaymentStatus.Released || d.PaymentStatus == PaymentStatus.Claimed) && d.BillingId == null)
+                            {
+                                <form asp-action="Return" asp-route-id="@d.DisbursementId" method="post" class="inline">
+                                    <button type="submit">Mark returned</button>
+                                </form>
+                            }
+                            else if (d.BillingId != null)
+                            {
+                                <span class="muted">Billed (statement #@d.BillingId)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

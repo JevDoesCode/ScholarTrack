@@ -1,0 +1,72 @@
+@model BillingIndexViewModel
+@{
+    ViewData["Title"] = "Billing";
+}
+
+<h1>Sponsor billing</h1>
+<p class="muted">Bill each program's sponsor for the stipends that were released. A stipend can be on one statement only.</p>
+
+<div class="g2">
+    <div>
+        <h2>Ready to bill</h2>
+        @if (Model.Unbilled.Count == 0)
+        {
+            <p class="muted">No unbilled released stipends.</p>
+        }
+        else
+        {
+            <div class="table-wrap card">
+                <table>
+                    <thead><tr><th>Program</th><th>Term</th><th>Stipends</th><th>Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in Model.Unbilled)
+                        {
+                            <tr><td>@u.ProgramName</td><td>@u.Term</td><td>@u.Count</td><td><strong>@u.Total.ToString("N2")</strong></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <h2>Statements</h2>
+        @if (Model.Statements.Count == 0)
+        {
+            <p class="muted">No statements yet.</p>
+        }
+        else
+        {
+            <div class="table-wrap card">
+                <table>
+                    <thead><tr><th>#</th><th>Program</th><th>Term</th><th>Total</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.Statements)
+                        {
+                            <tr>
+                                <td>@b.BillingId</td>
+                                <td>@b.Program?.Name</td>
+                                <td>@b.Term</td>
+                                <td>@b.TotalAmount.ToString("N2")</td>
+                                <td><span class="tag @(b.Status == BillingStatus.Paid ? "tag-released" : "tag-flag")">@b.Status</span></td>
+                                <td><a asp-action="Details" asp-route-id="@b.BillingId">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <form asp-action="Generate" method="post" class="card">
+        <strong>Generate a statement</strong>
+        <label for="programId">Program</label>
+        <select id="programId" name="programId">
+            @foreach (var p in Model.Programs)
+            {
+                <option value="@p.ProgramId">@p.Name</option>
+            }
+        </select>
+        <label for="term">Term</label>
+        <input id="term" name="term" value="@ScholarOptions.CurrentTerm" maxlength="30" />
+        <div class="actions"><button type="submit">Generate statement</button></div>
+    </form>
+</div>

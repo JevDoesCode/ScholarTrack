@@ -1,0 +1,32 @@
+@model ApplicationInputModel
+@{
+    var programs = (SelectList)ViewBag.Programs;
+}
+
+<div asp-validation-summary="ModelOnly" class="error"></div>
+
+<fieldset>
+    <legend>1. Program</legend>
+    <label asp-for="ProgramId"></label>
+    <select asp-for="ProgramId" asp-items="programs"></select>
+    <span asp-validation-for="ProgramId" class="error"></span>
+</fieldset>
+
+<fieldset>
+    <legend>2. Academic details</legend>
+    <label asp-for="StudentId"></label>
+    <input asp-for="StudentId" />
+    <span asp-validation-for="StudentId" class="error"></span>
+
+    <label asp-for="Course"></label>
+    <input asp-for="Course" placeholder="For example BSIT" />
+    <span asp-validation-for="Course" class="error"></span>
+
+    <label asp-for="YearLevel"></label>
+    <input asp-for="YearLevel" type="number" min="1" max="5" />
+    <span asp-validation-for="YearLevel" class="error"></span>
+
+    <label asp-for="Gwa"></label>
+    <input asp-for="Gwa" type="number" step="0.01" min="1" max="5" />
+    <span asp-validation-for="Gwa" class="error"></span>
+</fieldset>

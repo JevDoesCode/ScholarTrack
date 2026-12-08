@@ -1,0 +1,45 @@
+@model BillingStatement
+@{
+    ViewData["Title"] = $"Statement #{Model.BillingId}";
+}
+
+<div class="bar">
+    <h1>Statement #@Model.BillingId</h1>
+    <span class="tag @(Model.Status == BillingStatus.Paid ? "tag-released" : "tag-flag")">@Model.Status</span>
+</div>
+
+<div class="card">
+    <dl class="details">
+        <dt>Program</dt><dd>@Model.Program?.Name</dd>
+        <dt>Term</dt><dd>@Model.Term</dd>
+        <dt>Billed</dt><dd>@Model.BilledDate.ToLocalTime().ToString("yyyy-MM-dd")</dd>
+        <dt>Paid</dt><dd>@(Model.PaidDate.HasValue ? Model.PaidDate.Value.ToLocalTime().ToString("yyyy-MM-dd") : "Not yet")</dd>
+        <dt>Total</dt><dd><strong class="big">@Model.TotalAmount.ToString("N2")</strong></dd>
+    </dl>
+</div>
+
+<h2>Stipends on this statement</h2>
+<div class="table-wrap card">
+    <table>
+        <thead><tr><th>Scholar</th><th>Amount</th></tr></thead>
+        <tbody>
+            @foreach (var d in Model.Disbursements)
+            {
+                <tr><td>@d.Application?.User?.FullName <span class="muted">@d.Application?.StudentId</span></td><td>@d.Amount.ToString("N2")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="actions">
+    @if (Model.Status == BillingStatus.Unpaid)
+    {
+        <form asp-action="MarkPaid" asp-route-id="@Model.BillingId" method="post"><button type="submit">Mark as paid</button></form>
+        <form asp-action="Remove" asp-route-id="@Model.BillingId" method="post"><button type="submit">Remove statement</button></form>
+    }
+    else
+    {
+        <span class="muted">Paid statements are locked.</span>
+    }
+    <a asp-action="Index">Back to billing</a>
+</div>

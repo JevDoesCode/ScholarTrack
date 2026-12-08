@@ -1,0 +1,51 @@
+@model List<Disbursement>
+@{
+    ViewData["Title"] = "My stipends";
+}
+
+<h1>My stipends</h1>
+<p class="muted">Your stipend is released after an evaluator verifies your documents and grades and your standing is Good Standing.</p>
+
+@if (Model.Count == 0)
+{
+    <p>You have no stipends yet. They appear after your application is approved and the administrator schedules the term.</p>
+}
+else
+{
+    <div class="table-wrap card">
+        <table>
+            <thead><tr><th>Term</th><th>Program</th><th>Amount</th><th>Scheduled</th><th>Status</th><th>Receipt</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td>@d.Term</td>
+                        <td>@d.Program?.Name</td>
+                        <td>@d.Amount.ToString("N2")</td>
+                        <td>@d.ScheduledDate.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <span class="tag @(d.PaymentStatus == PaymentStatus.Released || d.PaymentStatus == PaymentStatus.Claimed ? "tag-released" : d.PaymentStatus == PaymentStatus.OnHold ? "tag-flag" : "")">@d.PaymentStatus.Label()</span>
+                            @if (!string.IsNullOrEmpty(d.HoldReason))
+                            {
+                                <div class="muted">Reason: @d.HoldReason</div>
+                            }
+                        </td>
+                        <td>
+                            @if (d.PaymentStatus == PaymentStatus.Released)
+                            {
+                                <form asp-action="UploadReceipt" asp-route-id="@d.DisbursementId" method="post" enctype="multipart/form-data">
+                                    <input type="file" name="file" accept=".pdf,.jpg,.png" aria-label="Signed receipt" />
+                                    <button type="submit">Upload receipt</button>
+                                </form>
+                            }
+                            else if (d.PaymentStatus == PaymentStatus.Claimed)
+                            {
+                                <span class="muted">Receipt uploaded</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

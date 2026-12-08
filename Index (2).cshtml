@@ -1,0 +1,72 @@
+@model GradesViewModel
+@{
+    ViewData["Title"] = "GWA calculator";
+    var locked = Model.IsVerified;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+
+<div class="bar">
+    <h1>GWA calculator</h1>
+    <span class="muted">@Model.Term</span>
+</div>
+
+<div class="g2">
+    <form asp-action="Save" method="post" class="card">
+        <strong>Subjects</strong>
+        <p class="muted">GWA = sum of (grade x units) divided by the total units.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Subject code</th><th>Units</th><th>Grade (1.00 to 5.00)</th></tr></thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        <tr>
+                            <td><input name="rows[@i].SubjectCode" value="@Model.Rows[i].SubjectCode" maxlength="30" aria-label="Subject code" @(locked ? "disabled" : "") /></td>
+                            <td><input name="rows[@i].Units" type="number" min="1" max="12" value="@Model.Rows[i].Units" aria-label="Units" @(locked ? "disabled" : "") /></td>
+                            <td><input name="rows[@i].Grade" type="number" step="0.01" min="1" max="5" value="@(Model.Rows[i].Grade?.ToString("0.00", inv))" aria-label="Grade" @(locked ? "disabled" : "") /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (locked)
+        {
+            <p class="muted">An evaluator verified these grades, so they can no longer be changed.</p>
+        }
+        else
+        {
+            <div class="actions"><button type="submit">Calculate &amp; save term grades</button></div>
+        }
+    </form>
+
+    <div>
+        <div class="card">
+            <strong>Result</strong>
+            @if (Model.HasGrades)
+            {
+                <span class="big">@Model.Gwa.ToString("0.00")</span>
+                <p><span class="tag @(Model.StandingLabel == "Good Standing" ? "tag-released" : "tag-flag")">@Model.StandingLabel</span></p>
+                <p class="muted">@Model.UnitsTotal units</p>
+            }
+            else
+            {
+                <p class="muted">Enter your subjects and save to see your GWA and standing.</p>
+            }
+            <p><span class="tag">@(Model.IsVerified ? "Grades verified" : "Grades not verified")</span></p>
+        </div>
+
+        <form asp-action="UploadProof" method="post" enctype="multipart/form-data" class="card">
+            <strong>Grade proof</strong>
+            <p class="muted">An evaluator checks your grades against this file. Only .pdf, .jpg and .png files, up to 5 MB.</p>
+            @foreach (var d in Model.Proofs)
+            {
+                <p>
+                    <a asp-controller="Applications" asp-action="DownloadDocument" asp-route-id="@d.DocumentId" target="_blank">@d.OriginalFileName</a>
+                    <span class="tag">@(d.IsVerified ? "Verified" : "Uploaded")</span>
+                </p>
+            }
+            <input type="file" name="file" accept=".pdf,.jpg,.png" aria-label="Grade proof file" />
+            <div class="actions"><button type="submit">Upload proof</button></div>
+        </form>
+    </div>
+</div>
