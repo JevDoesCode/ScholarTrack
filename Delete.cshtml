@@ -1,0 +1,18 @@
+@model ScholarApplication
+@{
+    ViewData["Title"] = "Remove scholar";
+}
+
+<h1>Remove scholar</h1>
+
+<p>
+    Remove <strong>@Model.User?.FullName</strong> (@Model.Program?.Name, year @Model.YearLevel) from the registry?
+    The record is kept in the database but hidden from the lists.
+</p>
+
+<form asp-action="Delete" asp-route-id="@Model.ApplicationId" method="post">
+    <div class="actions">
+        <button type="submit">Remove</button>
+        <a asp-action="Index">Cancel</a>
+    </div>
+</form>

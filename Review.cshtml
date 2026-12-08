@@ -1,0 +1,65 @@
+@model GradesViewModel
+@{
+    ViewData["Title"] = "Review grades";
+}
+
+<div class="bar">
+    <h1>@Model.Application.User?.FullName</h1>
+    <a asp-action="Verification">Back to the list</a>
+</div>
+<p class="muted">@Model.Application.Program?.Name · @Model.Term · Student ID @Model.Application.StudentId</p>
+
+<div class="g2">
+    <div class="card">
+        <strong>Subjects</strong>
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="muted">The student has not entered any grades yet.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Subject code</th><th>Units</th><th>Grade</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr><td>@r.SubjectCode</td><td>@r.Units</td><td>@(r.Grade?.ToString("0.00"))</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div>
+        <div class="card">
+            <strong>Result</strong>
+            @if (Model.HasGrades)
+            {
+                <span class="big">@Model.Gwa.ToString("0.00")</span>
+                <p><span class="tag @(Model.StandingLabel == "Good Standing" ? "tag-released" : "tag-flag")">@Model.StandingLabel</span></p>
+            }
+            <p><span class="tag">@(Model.IsVerified ? "Grades verified" : "Grades not verified")</span></p>
+        </div>
+
+        <div class="card">
+            <strong>Grade proof</strong>
+            @if (Model.Proofs.Count == 0)
+            {
+                <p class="muted">No grade proof uploaded yet.</p>
+            }
+            @foreach (var d in Model.Proofs)
+            {
+                <p><a asp-controller="Applications" asp-action="DownloadDocument" asp-route-id="@d.DocumentId" target="_blank">@d.OriginalFileName</a></p>
+            }
+            @if (Model.HasGrades)
+            {
+                <form asp-action="Verify" asp-route-id="@Model.Application.ApplicationId" method="post">
+                    <input type="hidden" name="verify" value="@((!Model.IsVerified).ToString().ToLower())" />
+                    <div class="actions"><button type="submit">@(Model.IsVerified ? "Set back to unverified" : "Verify grades")</button></div>
+                </form>
+            }
+        </div>
+    </div>
+</div>

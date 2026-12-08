@@ -1,0 +1,47 @@
+@model List<VerificationRow>
+@{
+    ViewData["Title"] = "Grade verification";
+}
+
+<h1>Grade verification</h1>
+<p class="muted">@ScholarOptions.CurrentTerm. Check each scholar's grades against the uploaded grade proof.</p>
+
+@if (Model.Count == 0)
+{
+    <p>No approved scholars yet.</p>
+}
+else
+{
+    <div class="table-wrap card">
+        <table>
+            <thead><tr><th>Scholar</th><th>Program</th><th>GWA</th><th>Standing</th><th>Grade proof</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>@r.Application.User?.FullName<br /><span class="muted">@r.Application.StudentId</span></td>
+                        <td>@r.Application.Program?.Name</td>
+                        <td>@(r.HasGrades ? r.Gwa.ToString("0.00") : "-")</td>
+                        <td>@(r.HasGrades ? r.StandingLabel : "-")</td>
+                        <td>@(r.HasProof ? "Uploaded" : "Missing")</td>
+                        <td>
+                            @if (!r.HasGrades)
+                            {
+                                <span class="muted">No grades yet</span>
+                            }
+                            else if (r.IsVerified)
+                            {
+                                <span class="tag tag-released">Verified</span>
+                            }
+                            else
+                            {
+                                <span class="tag tag-flag">Not verified</span>
+                            }
+                        </td>
+                        <td><a asp-action="Review" asp-route-id="@r.Application.ApplicationId">Review</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
