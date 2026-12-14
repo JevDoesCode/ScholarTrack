@@ -1,0 +1,51 @@
+@model RegisterVM
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Create your account";
+}
+@section Hero {
+    <h2>Start your scholarship application.</h2>
+    <ul class="ticks">
+        <li>@Html.Icon("check", 14) Create your student account in a minute</li>
+        <li>@Html.Icon("check", 14) Upload requirements and track review status</li>
+        <li>@Html.Icon("check", 14) Evaluator and Admin accounts are created by an Admin</li>
+    </ul>
+}
+
+<h1>Create your account</h1>
+<p class="sub">Student sign-up. You will be logged in right after.</p>
+
+<form asp-action="Register" method="post" class="stack" novalidate>
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+
+    <div class="field">
+        <label asp-for="FullName">Full name</label>
+        <input asp-for="FullName" class="input" placeholder="Name Surname" autocomplete="name" />
+        <span asp-validation-for="FullName" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="StudentId">Student ID</label>
+        <input asp-for="StudentId" class="input" placeholder="2026-00131" />
+        <span asp-validation-for="StudentId" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" class="input" placeholder="name@@email.com" autocomplete="username" />
+        <span asp-validation-for="Email" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Password</label>
+        <input asp-for="Password" class="input" autocomplete="new-password" />
+        <span class="hint">At least 6 characters, with an uppercase letter and a digit.</span>
+        <span asp-validation-for="Password" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="ConfirmPassword">Confirm password</label>
+        <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+    </div>
+
+    <button type="submit" class="btn btn-lime btn-block">Create account</button>
+</form>
+
+<p class="auth-alt">Already have an account? <a asp-action="Login">Log in</a></p>

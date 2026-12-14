@@ -1,0 +1,14 @@
+@model StepperVM
+<ol class="stepper">
+    @for (int i = 0; i < Model.Labels.Length; i++)
+    {
+        var state = i < Model.Current ? "done" : i == Model.Current ? "current" : "todo";
+        <li class="step step-@state">
+            <span class="step-dot">
+                @if (state == "done") { @Html.Icon("check", 12) }
+                else if (state == "current") { <span class="step-core"></span> }
+            </span>
+            <span class="step-label">@Model.Labels[i]</span>
+        </li>
+    }
+</ol>

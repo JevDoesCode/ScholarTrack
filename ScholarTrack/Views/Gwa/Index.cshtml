@@ -1,0 +1,142 @@
+@model GwaVM
+@{
+    ViewData["Title"] = "GWA calculator";
+    ViewData["Subtitle"] = "Encode your term grades. Standing is computed from your program's cut-offs.";
+}
+
+@if (Model.App == null)
+{
+    <div class="card">
+        <div class="empty">
+            <strong>Available after your application is approved</strong>
+            Once you are an approved scholar you can encode term grades, upload your proof and track your standing here.<br /><br />
+            <a class="btn btn-lime btn-sm" asp-controller="Applications" asp-action="Index">View my applications</a>
+        </div>
+    </div>
+}
+else
+{
+    var app = Model.App;
+    var rec = Model.Record;
+    bool locked = Model.Locked;
+
+    <div class="card" style="margin-bottom:16px">
+        <form method="get" asp-action="Index" class="toolbar" style="margin:0">
+            @if (Model.ApprovedApps.Count > 1)
+            {
+                <select name="appId" class="select" data-autosubmit>
+                    @foreach (var a in Model.ApprovedApps) { <option value="@a.ApplicationId" selected="@(a.ApplicationId == app.ApplicationId)">@a.Program?.Name · #@a.ApplicationId</option> }
+                </select>
+            }
+            else
+            {
+                <input type="hidden" name="appId" value="@app.ApplicationId" />
+                <span class="strong">@app.Program?.Name</span>
+            }
+            <select name="term" class="select" data-autosubmit>
+                @foreach (var t in Model.TermOptions) { <option value="@t" selected="@(t == Model.Term)">@t</option> }
+            </select>
+            <span class="pill">Term @Model.TermNumber of @(Math.Max(Model.History.Count, Model.TermNumber))</span>
+            @if (rec != null && rec.IsGradeVerified) { <span class="pill pill-solid">@Html.Icon("check", 12) Verified</span> }
+            else if (rec != null) { <span class="pill pill-dashed">Waiting for verification</span> }
+            <noscript><button class="btn btn-sm" type="submit">Load</button></noscript>
+        </form>
+    </div>
+
+    <form id="gwa-form" asp-action="Save" method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="ApplicationId" value="@app.ApplicationId" />
+        <input type="hidden" name="Term" value="@Model.Term" />
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div asp-validation-summary="All" class="form-error" style="margin-bottom:12px"></div>
+
+                    @if (locked)
+                    {
+                        <div class="callout lime" style="margin-bottom:14px">@Html.Icon("lock", 16)<div><strong>Verified and locked</strong><span class="muted">An evaluator verified this term on @Fmt.LongDate(rec!.VerifiedAt). Contact an administrator for corrections.</span></div></div>
+                    }
+                    else if (rec != null && rec.ClearerCopyRequested)
+                    {
+                        <div class="callout" style="margin-bottom:14px">@Html.Icon("alert", 16)<div><strong>Clearer proof requested</strong><span class="muted">Your evaluator could not read the uploaded proof. Upload a clearer copy below.</span></div></div>
+                    }
+
+                    <div class="card-head"><div><div class="card-title">Subjects for @Model.Term</div><div class="card-sub">GWA = Σ(grade × units) ÷ Σ(units). 1.00 is the best grade.</div></div></div>
+                    <div class="subject-head"><span>Subject code</span><span>Units</span><span>Grade</span><span></span></div>
+                    <div id="subject-rows">
+                        @for (int i = 0; i < Model.Rows.Count; i++)
+                        {
+                            <div class="subject-row">
+                                <input class="input" name="Rows[@i].SubjectCode" value="@Model.Rows[i].SubjectCode" placeholder="IT101" maxlength="50" readonly="@locked" />
+                                <input class="input" name="Rows[@i].Units" type="number" min="1" max="12" value="@Model.Rows[i].Units" data-units readonly="@locked" />
+                                <input class="input" name="Rows[@i].Grade" type="number" step="0.01" min="1" max="5" value="@(Model.Rows[i].Grade?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" placeholder="1.75" data-grade readonly="@locked" />
+                                @if (!locked) { <button type="button" class="btn btn-icon" data-remove-row title="Remove subject">@Html.Icon("x", 14)</button> } else { <span></span> }
+                            </div>
+                        }
+                    </div>
+                    @if (!locked)
+                    {
+                        <button type="button" id="add-subject" class="btn btn-sm">@Html.Icon("plus", 12) Add subject</button>
+                    }
+                </div>
+
+                <div class="card">
+                    <div class="section-title">Grade proof</div>
+                    <div class="section-sub">Upload your grade slip or a screenshot of your portal (PDF, JPG or PNG, up to 5 MB). An evaluator compares it with the grades above.</div>
+                    @if (rec != null && !string.IsNullOrEmpty(rec.ProofStoredName))
+                    {
+                        <div class="doc" style="margin-bottom:12px"><span class="doc-ic">@Html.Icon("file", 16)</span><div class="doc-meta"><strong>@rec.ProofOriginalName</strong><small>Uploaded proof</small></div><a class="btn btn-sm" asp-controller="Files" asp-action="GradeProof" asp-route-id="@rec.TermRecordId" target="_blank">View</a></div>
+                    }
+                    @if (!locked)
+                    {
+                        <label class="dropzone"><span class="dz-ic">@Html.Icon("upload", 16)</span><strong>@(rec?.ProofStoredName != null ? "Replace proof" : "Choose or drop your proof")</strong><small>.pdf .jpg .png · max 5 MB</small><span class="dz-name"></span><input type="file" name="proof" accept=".pdf,.jpg,.png" /></label>
+                        <span class="field-error">@Html.ValidationMessage("proof")</span>
+                    }
+                </div>
+            </div>
+
+            <aside>
+                <div class="card card-dark">
+                    <div class="stat-label" style="color:#a8a8a1">Term GWA</div>
+                    <div class="big-gwa" id="calc-gwa" style="margin:6px 0 10px">@(Model.Units > 0 ? Fmt.Gwa(Model.Gwa) : "—")</div>
+                    <div style="font-size:15px;font-weight:700" id="calc-standing">@(Model.StandingName.Length > 0 ? Model.StandingName : "—")</div>
+                    <div class="muted" id="calc-meta" style="margin-top:4px">@Model.Units units</div>
+                    <div class="muted" id="calc-formula" style="margin-top:10px;font-size:11.5px">GWA = Σ(grade × units) ÷ Σ(units)</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:14px">Standing scale</div>
+                    <partial name="_StandingScale" model="StandingScaleVM.For(app.Program, Model.Units > 0 ? (decimal?)Model.Gwa : null)" />
+                </div>
+
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:6px">Your terms</div>
+                    <div class="kv">
+                        <div><span>Cumulative GWA</span><strong>@(Model.Cumulative != null ? Fmt.Gwa(Model.Cumulative.Value) : "—")</strong></div>
+                        <div><span>Terms recorded</span><strong>@Model.History.Count</strong></div>
+                    </div>
+                    @foreach (var h in Model.History.OrderByDescending(h => h.TermRecordId))
+                    {
+                        <a class="program-item" style="margin-top:8px" asp-action="Index" asp-route-appId="@app.ApplicationId" asp-route-term="@h.AcademicTerm">
+                            <div><strong>@h.AcademicTerm</strong><small>GWA @Fmt.Gwa(h.ComputedGwa) · @(h.IsGradeVerified ? "verified" : "not verified")</small></div>
+                            @Html.StandingBadge(h.StandingStatus)
+                        </a>
+                    }
+                </div>
+
+                @if (!locked)
+                {
+                    <button type="submit" class="btn btn-lime btn-block" style="margin-top:16px">@Html.Icon("calc", 14) Calculate &amp; save term grades</button>
+                }
+            </aside>
+        </div>
+
+        <template id="subject-template">
+            <div class="subject-row">
+                <input class="input" name="Rows[0].SubjectCode" placeholder="IT101" maxlength="50" />
+                <input class="input" name="Rows[0].Units" type="number" min="1" max="12" value="3" data-units />
+                <input class="input" name="Rows[0].Grade" type="number" step="0.01" min="1" max="5" placeholder="1.75" data-grade />
+                <button type="button" class="btn btn-icon" data-remove-row title="Remove subject">@Html.Icon("x", 14)</button>
+            </div>
+        </template>
+    </form>
+}

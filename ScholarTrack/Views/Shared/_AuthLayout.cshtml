@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "Welcome") · ScholarTrack</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+<div class="auth">
+    <section class="auth-hero">
+        <svg class="rings" viewBox="0 0 400 400" aria-hidden="true">
+            <circle cx="200" cy="200" r="190" /><circle cx="200" cy="200" r="150" />
+            <circle cx="200" cy="200" r="110" /><circle cx="200" cy="200" r="70" />
+            <circle cx="200" cy="200" r="22" class="dot" />
+        </svg>
+
+        <div class="auth-brand">
+            <span class="brand-mark">@Html.Icon("cap", 18)</span>
+            <span>ScholarTrack</span>
+        </div>
+
+        <div class="float-cards" aria-hidden="true">
+            <div class="float-card">
+                <div class="float-top"><strong>Application status</strong><span class="pill pill-solid">@Html.Icon("check", 12)Approved</span></div>
+                <div class="float-bar"><span></span></div>
+            </div>
+            <div class="float-card float-card-2">
+                <span class="float-ic">@Html.Icon("dollar", 16)</span>
+                <div><small>Stipend released</small><strong>On schedule</strong></div>
+            </div>
+        </div>
+
+        <div class="auth-copy">
+            @await RenderSectionAsync("Hero")
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-form">
+            @RenderBody()
+        </div>
+    </section>
+</div>
+</body>
+</html>

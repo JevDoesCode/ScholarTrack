@@ -1,0 +1,17 @@
+@model List<ActivityItem>
+@if (Model.Count == 0)
+{
+    <div class="empty"><strong>No activity yet</strong>Actions by students and staff will show up here.</div>
+}
+else
+{
+    <ul class="activity">
+        @foreach (var a in Model)
+        {
+            <li>
+                <span class="act-ic @(a.Highlight ? "hl" : "")">@Html.Icon(a.Icon, 15)</span>
+                <div><strong>@a.Text</strong><small>@a.Sub</small></div>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,29 @@
+@* Compact review queue used on the Admin and Evaluator dashboards. *@
+@model List<QueueRow>
+@if (Model.Count == 0)
+{
+    <div class="empty"><strong>Nothing waiting for review</strong>Submitted applications will appear here.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+            <tr><th>Applicant</th><th>Program</th><th>GWA</th><th>Eligibility</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td><div class="person">@Html.Avatar(r.Name)<div><strong>@r.Name</strong><small>#@r.ApplicationId · @r.StudentId</small></div></div></td>
+                    <td>@r.Program</td>
+                    <td><strong>@Fmt.Gwa(r.Gwa)</strong></td>
+                    <td>@Html.EligibilityBadge(r.IsEligible)</td>
+                    <td>@Html.StatusBadge(r.Status)</td>
+                    <td class="actions"><a class="btn btn-sm btn-dark" asp-controller="Review" asp-action="Case" asp-route-id="@r.ApplicationId">Review</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

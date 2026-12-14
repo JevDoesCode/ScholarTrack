@@ -1,0 +1,122 @@
+@model ScholarDetailVM
+@{
+    var app = Model.App;
+    var latest = Model.Terms.FirstOrDefault();
+    var lastStipend = Model.Stipends.FirstOrDefault();
+    ViewData["Crumb"] = "Scholars / " + app.StudentId;
+    ViewData["Title"] = app.User?.FullName ?? "Scholar";
+    ViewData["Subtitle"] = $"{app.Program?.Name} · {app.Course} Year {app.YearLevel}";
+}
+@section HeaderActions {
+    @Html.StandingBadge(latest?.StandingStatus)
+    <a class="btn btn-sm" asp-action="Index">Back to scholars</a>
+}
+
+@if (app.IsDeleted)
+{
+    <div class="banner">@Html.Icon("alert", 18)<div><strong>This scholar is soft deleted</strong><span>The record is hidden from registries but stays in the database.</span></div>
+        <form asp-action="Restore" asp-route-id="@app.ApplicationId" method="post" style="margin-left:auto"><button class="btn btn-dark btn-sm" type="submit">Restore</button></form></div>
+}
+
+<div class="layout">
+    <div>
+        <div class="card">
+            <div class="row" style="gap:16px;margin-bottom:12px">
+                @Html.Avatar(app.User?.FullName, "avatar-lg")
+                <div><div class="card-title" style="font-size:18px">@app.User?.FullName</div>
+                    <div class="row wrap" style="margin-top:6px">@Html.StandingBadge(latest?.StandingStatus) @if (lastStipend != null) { @Html.PayBadge(lastStipend.PaymentStatus) }</div></div>
+            </div>
+            <div class="kv">
+                <div><span>Student ID</span><strong>@app.StudentId</strong></div>
+                <div><span>Application</span><strong><a asp-controller="Review" asp-action="Case" asp-route-id="@app.ApplicationId">#@app.ApplicationId</a></strong></div>
+                <div><span>Program</span><strong>@app.Program?.Name</strong></div>
+                <div><span>Course</span><strong>@app.Course</strong></div>
+                <div><span>Year level</span><strong>@app.YearLevel</strong></div>
+                <div><span>Latest term GWA</span><strong>@(latest != null ? Fmt.Gwa(latest.ComputedGwa) : "—")</strong></div>
+                <div><span>Cumulative GWA</span><strong>@(Model.Cumulative != null ? Fmt.Gwa(Model.Cumulative.Value) : "—")</strong></div>
+                <div><span>Requirements</span><strong>@app.RequirementStatus</strong></div>
+            </div>
+        </div>
+
+        @if (Model.Terms.Count == 0)
+        {
+            <div class="card"><div class="empty"><strong>No grades encoded yet</strong>The scholar encodes term grades from the GWA calculator.</div></div>
+        }
+        @foreach (var t in Model.Terms)
+        {
+            <div class="card">
+                <div class="card-head">
+                    <div><div class="card-title">@t.AcademicTerm</div><div class="card-sub">Encoded by the scholar · @Fmt.LongDate(t.UpdatedAt ?? t.CreatedAt)</div></div>
+                    <div class="row">
+                        @if (t.IsGradeVerified) { <span class="pill pill-solid">@Html.Icon("check", 12) Verified by @t.VerifiedBy</span> } else { <span class="pill pill-dashed">Not verified</span> }
+                        @Html.StandingBadge(t.StandingStatus)
+                    </div>
+                </div>
+                <table class="table">
+                    <thead><tr><th>Subject</th><th class="num">Units</th><th class="num">Grade</th></tr></thead>
+                    <tbody>
+                    @foreach (var g in t.Grades.OrderBy(g => g.GradeId))
+                    {
+                        <tr><td>@g.SubjectCode</td><td class="num">@g.Units</td><td class="num"><strong>@Fmt.Gwa(g.GradeValue)</strong></td></tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="row between" style="margin-top:10px">
+                    <span class="muted">@t.TotalUnits units · GWA <strong style="color:var(--ink)">@Fmt.Gwa(t.ComputedGwa)</strong></span>
+                    @if (!string.IsNullOrEmpty(t.ProofStoredName)) { <a class="btn btn-sm" asp-controller="Files" asp-action="GradeProof" asp-route-id="@t.TermRecordId" target="_blank">@Html.Icon("eye", 12) View proof</a> }
+                </div>
+            </div>
+        }
+    </div>
+
+    <aside>
+        <div class="card">
+            <div class="card-title" style="margin-bottom:12px">Edit record</div>
+            <form asp-action="Edit" method="post" class="stack">
+                <input type="hidden" asp-for="Edit.ApplicationId" />
+                <div asp-validation-summary="ModelOnly" class="form-error"></div>
+                <div class="field"><label asp-for="Edit.Course">Course</label><input asp-for="Edit.Course" class="input" /><span asp-validation-for="Edit.Course" class="field-error"></span></div>
+                <div class="field"><label asp-for="Edit.YearLevel">Year level</label><input asp-for="Edit.YearLevel" type="number" min="1" max="10" class="input" /><span asp-validation-for="Edit.YearLevel" class="field-error"></span></div>
+                <div class="field">
+                    <label asp-for="Edit.ProgramId">Program</label>
+                    <select asp-for="Edit.ProgramId" class="select">
+                        @foreach (var p in Model.Programs) { <option value="@p.ProgramId" selected="@(Model.Edit.ProgramId == p.ProgramId)">@p.Name</option> }
+                    </select>
+                    <span asp-validation-for="Edit.ProgramId" class="field-error"></span>
+                </div>
+                <button type="submit" class="btn btn-lime btn-block">Save changes</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><div class="card-title">Stipend history</div>
+                @if (!app.IsDeleted && Model.Stipends.Any(d => d.PaymentStatus == PayStatus.Pending || d.PaymentStatus == PayStatus.OnHold))
+                {
+                    <form asp-action="ReleaseAllowance" asp-route-id="@app.ApplicationId" method="post" data-confirm="Release the next stipend? It is blocked unless documents, grades and standing are verified."><button class="btn btn-sm btn-lime" type="submit">Release allowance</button></form>
+                }
+            </div>
+            @if (Model.Stipends.Count == 0) { <p class="muted">No stipends scheduled yet.</p> }
+            else
+            {
+                <ul class="timeline">
+                    @foreach (var d in Model.Stipends)
+                    {
+                        <li>
+                            <span class="act-ic @(d.IsReleased ? "" : "hl")">@Html.Icon("dollar", 14)</span>
+                            <div><strong>@Fmt.Peso(d.Amount) · @d.Term</strong><small>@d.PaymentStatus@(d.HoldReason != null ? " · " + d.HoldReason : "")@(d.ReleasedAt != null ? " · " + Fmt.ShortDate(d.ReleasedAt) : "")</small></div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        @if (!app.IsDeleted)
+        {
+            <div class="card card-dark">
+                <div class="card-title">Soft delete scholar</div>
+                <p class="muted" style="margin:6px 0 14px;font-size:12.5px">Hides the scholar and removes unreleased stipends. The record stays in the database and can be restored.</p>
+                <form asp-action="Delete" asp-route-id="@app.ApplicationId" method="post" data-confirm="Soft delete this scholar? Unreleased stipends will be removed."><button class="btn btn-sm" type="submit">@Html.Icon("trash", 14) Soft delete</button></form>
+            </div>
+        }
+    </aside>
+</div>

@@ -1,0 +1,141 @@
+@model AppFormVM
+@{
+    bool isEdit = Model.ApplicationId != null;
+    ViewData["Title"] = isEdit ? $"Application #{Model.ApplicationId}" : "New application";
+    ViewData["Subtitle"] = "Four short steps. Save a draft any time and resume later.";
+    var stepper = new StepperVM { Labels = new[] { "Program", "Academic details", "Documents", "Review" }, Current = Model.Step };
+    bool hasPrograms = Model.Programs.Count > 0;
+}
+
+@if (!hasPrograms)
+{
+    <div class="card">
+        <div class="empty"><strong>No scholarship programs are open yet</strong>An administrator has not published any program. Please check back later.</div>
+    </div>
+}
+else
+{
+<form id="application-form" asp-action="Form" method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" asp-for="ApplicationId" />
+    <div class="layout">
+        <div>
+            <div class="card">
+                <partial name="_Stepper" model="stepper" />
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="form-error" style="margin-top:16px"></div>
+
+            <div class="card">
+                <div class="section-title">1. Choose a program</div>
+                <div class="section-sub">Eligibility is checked automatically when you submit.</div>
+                <div class="program-grid">
+                    @foreach (var p in Model.Programs)
+                    {
+                        bool sel = Model.ProgramId == p.ProgramId;
+                        <label class="program-card @(sel ? "selected" : "")" data-name="@p.Name" data-max="@Fmt.Num(p.MaxGwa)">
+                            <input type="radio" name="ProgramId" value="@p.ProgramId" checked="@sel" />
+                            <strong>@p.Name</strong>
+                            <small>Max GWA @Fmt.Gwa(p.MaxGwa) · Year @p.MinYear to @p.MaxYear</small>
+                            <small>@(string.IsNullOrWhiteSpace(p.Courses) ? "Any course" : p.Courses)</small>
+                            <span class="sel pill pill-solid">@Html.Icon("check", 12)Selected</span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="ProgramId" class="field-error"></span>
+            </div>
+
+            <div class="card">
+                <div class="section-title">2. Academic details</div>
+                <div class="section-sub">Use the values on your latest grade slip.</div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label asp-for="StudentId">Student ID</label>
+                        <input asp-for="StudentId" class="input" placeholder="2026-00131" />
+                        <span asp-validation-for="StudentId" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Course">Course</label>
+                        <input asp-for="Course" class="input" placeholder="BSIT" />
+                        <datalist id="course-list">
+                            @foreach (var c in Model.Programs.SelectMany(p => EligibilityRules.ParseCourses(p.Courses)).Distinct(StringComparer.OrdinalIgnoreCase))
+                            {
+                                <option value="@c"></option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="Course" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="YearLevel">Year level</label>
+                        <select asp-for="YearLevel" class="select">
+                            @for (int y = 1; y <= 6; y++)
+                            {
+                                <option value="@y" selected="@(Model.YearLevel == y)">Year @y</option>
+                            }
+                        </select>
+                        <span asp-validation-for="YearLevel" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Gwa">GWA</label>
+                        <input asp-for="Gwa" type="number" step="0.01" min="1" max="5" class="input" placeholder="1.75" />
+                        <span class="hint">1.00 is the best grade, 5.00 the lowest.</span>
+                        <span asp-validation-for="Gwa" class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title">3. Documents</div>
+                <div class="section-sub">PDF, JPG or PNG, up to 5 MB each. Both are required to submit.</div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="label">Certificate of Registration</label>
+                        <label class="dropzone">
+                            <span class="dz-ic">@Html.Icon("upload", 16)</span>
+                            <strong>@(Model.CorDoc != null ? "Replace file" : "Choose or drop a file")</strong>
+                            <small>.pdf .jpg .png · max 5 MB</small>
+                            <span class="dz-name">@Model.CorDoc?.OriginalFileName</span>
+                            <input type="file" name="cor" accept=".pdf,.jpg,.png" data-existing="@(Model.CorDoc != null ? "true" : "false")" />
+                        </label>
+                        <span class="field-error">@Html.ValidationMessage("cor")</span>
+                    </div>
+                    <div class="field">
+                        <label class="label">Grade slip</label>
+                        <label class="dropzone">
+                            <span class="dz-ic">@Html.Icon("upload", 16)</span>
+                            <strong>@(Model.GradeSlipDoc != null ? "Replace file" : "Choose or drop a file")</strong>
+                            <small>.pdf .jpg .png · max 5 MB</small>
+                            <span class="dz-name">@Model.GradeSlipDoc?.OriginalFileName</span>
+                            <input type="file" name="gradeSlip" accept=".pdf,.jpg,.png" data-existing="@(Model.GradeSlipDoc != null ? "true" : "false")" />
+                        </label>
+                        <span class="field-error">@Html.ValidationMessage("gradeSlip")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <aside>
+            <div class="card">
+                <div class="card-title" style="margin-bottom:6px">Application summary</div>
+                <div class="kv">
+                    <div><span>Program</span><strong id="sum-program">—</strong></div>
+                    <div><span>Course</span><strong id="sum-course">—</strong></div>
+                    <div><span>Year level</span><strong id="sum-year">—</strong></div>
+                    <div><span>GWA</span><strong id="sum-gwa">—</strong></div>
+                    <div><span>Documents</span><strong id="sum-docs">@Model.DocCount of 2</strong></div>
+                </div>
+
+                <div id="sum-warn" class="callout lime hidden" style="margin-top:14px">
+                    @Html.Icon("alert", 16)
+                    <div><strong>Heads up</strong><span id="sum-warn-text"></span></div>
+                </div>
+
+                <div class="stack" style="margin-top:16px">
+                    <button type="submit" name="command" value="draft" class="btn btn-block">Save draft</button>
+                    <button type="submit" name="command" value="submit" id="submit-btn" class="btn btn-lime btn-block" @(Model.DocCount < 2 ? "disabled" : "")>Submit application</button>
+                    <span id="submit-hint" class="hint @(Model.DocCount >= 2 ? "hidden" : "")">Submit unlocks when both documents are uploaded.</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
+}

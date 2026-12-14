@@ -1,0 +1,89 @@
+@model List<TermRecord>
+@{
+    var selected = ViewBag.Selected as TermRecord;
+    ViewData["Title"] = "Grade verification";
+    ViewData["Subtitle"] = "Compare the encoded grades with the uploaded proof, then verify.";
+}
+
+<div class="layout wide-side">
+    <div class="card">
+        <div class="card-head"><div><div class="card-title">Waiting for verification</div><div class="card-sub">@Model.Count term@(Model.Count == 1 ? "" : "s") encoded by approved scholars</div></div></div>
+        @if (Model.Count == 0)
+        {
+            <div class="empty"><strong>All caught up</strong>There are no unverified term grades right now.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Scholar</th><th>Term</th><th>Units</th><th>GWA</th><th>Proof</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var t in Model)
+                    {
+                        <tr class="pick-row @(selected?.TermRecordId == t.TermRecordId ? "selected" : "")">
+                            <td><div class="person">@Html.Avatar(t.Application?.User?.FullName)<div><strong>@t.Application?.User?.FullName</strong><small>@t.Application?.StudentId · @t.Application?.Program?.Name</small></div></div></td>
+                            <td>@t.AcademicTerm</td>
+                            <td>@t.TotalUnits</td>
+                            <td><strong>@Fmt.Gwa(t.ComputedGwa)</strong></td>
+                            <td>@if (string.IsNullOrEmpty(t.ProofStoredName)) { <span class="pill pill-dashed">None</span> } else { <span class="pill">@Html.Icon("file", 12) Uploaded</span> }</td>
+                            <td class="actions"><a class="btn btn-sm @(selected?.TermRecordId == t.TermRecordId ? "btn-dark" : "")" asp-action="Index" asp-route-id="@t.TermRecordId">Open</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <aside>
+        @if (selected != null)
+        {
+            var program = selected.Application!.Program!;
+            var calc = GwaCalculator.Compute(selected.Grades.Select(g => (g.GradeValue, g.Units)));
+            var standing = GwaCalculator.StandingFor(calc, program);
+            <div class="card">
+                <div class="card-head">
+                    <div><div class="card-title">@selected.Application.User?.FullName</div><div class="card-sub">@selected.AcademicTerm · @program.Name</div></div>
+                    @Html.StandingBadge(standing)
+                </div>
+                <table class="table">
+                    <thead><tr><th>Subject</th><th class="num">Units</th><th class="num">Grade</th></tr></thead>
+                    <tbody>
+                    @foreach (var g in selected.Grades.OrderBy(g => g.GradeId))
+                    {
+                        <tr><td>@g.SubjectCode</td><td class="num">@g.Units</td><td class="num"><strong>@Fmt.Gwa(g.GradeValue)</strong></td></tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="kv" style="margin-top:8px">
+                    <div><span>Total units</span><strong>@selected.Grades.Sum(g => g.Units)</strong></div>
+                    <div><span>Computed GWA</span><strong>@Fmt.Gwa(calc)</strong></div>
+                </div>
+
+                @if (selected.ClearerCopyRequested)
+                {
+                    <div class="callout" style="margin-top:12px">@Html.Icon("clock", 16)<div><strong>Clearer copy requested</strong><span class="muted">Waiting for the scholar to upload a new proof.</span></div></div>
+                }
+
+                <div class="stack-sm" style="margin-top:16px">
+                    @if (!string.IsNullOrEmpty(selected.ProofStoredName))
+                    {
+                        <a class="btn btn-block" asp-controller="Files" asp-action="GradeProof" asp-route-id="@selected.TermRecordId" target="_blank">@Html.Icon("eye", 14) View proof (@selected.ProofOriginalName)</a>
+                    }
+                    else
+                    {
+                        <div class="callout">@Html.Icon("alert", 16)<div><strong>No proof uploaded</strong><span class="muted">Ask the scholar for a copy before verifying.</span></div></div>
+                    }
+                    <div class="row">
+                        <form asp-action="RequestCopy" asp-route-id="@selected.TermRecordId" method="post" class="inline-form" style="flex:1"><button type="submit" class="btn btn-outline btn-block">Request clearer copy</button></form>
+                        <form asp-action="Verify" asp-route-id="@selected.TermRecordId" method="post" class="inline-form" style="flex:1"><button type="submit" class="btn btn-lime btn-block" @(string.IsNullOrEmpty(selected.ProofStoredName) ? "disabled" : "")>@Html.Icon("check", 14) Verify grades</button></form>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card"><div class="empty"><strong>Nothing selected</strong>Pick a term from the list to compare it with the proof.</div></div>
+        }
+    </aside>
+</div>

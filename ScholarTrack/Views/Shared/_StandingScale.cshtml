@@ -1,0 +1,31 @@
+@* Model: ScholarshipProgram cut-offs plus an optional GWA marker. Shown on student dashboard and GWA calculator. *@
+@model StandingScaleVM
+@{
+    decimal good = Model.Good, warn = Model.Warning, prob = Model.Probation;
+    string w1 = Fmt.Num((good - 1m) / 4m * 100m);
+    string w2 = Fmt.Num((warn - good) / 4m * 100m);
+    string w3 = Fmt.Num((prob - warn) / 4m * 100m);
+    string w4 = Fmt.Num((5m - prob) / 4m * 100m);
+}
+<div class="scale" data-good="@Fmt.Num(good)" data-warning="@Fmt.Num(warn)" data-probation="@Fmt.Num(prob)">
+    <div class="scale-bar">
+        <span class="seg seg-good" style="width:@(w1)%"></span>
+        <span class="seg seg-warn" style="width:@(w2)%"></span>
+        <span class="seg seg-prob" style="width:@(w3)%"></span>
+        <span class="seg seg-term" style="width:@(w4)%"></span>
+        @if (Model.Gwa != null)
+        {
+            <span class="scale-marker" data-scale-marker style="left:@(Fmt.ScalePct(Model.Gwa.Value))%"></span>
+        }
+        else
+        {
+            <span class="scale-marker" data-scale-marker style="left:0%;display:none"></span>
+        }
+    </div>
+    <div class="scale-labels">
+        <span style="width:@(w1)%">Good ≤ @Fmt.Gwa(good)</span>
+        <span style="width:@(w2)%">Warning ≤ @Fmt.Gwa(warn)</span>
+        <span style="width:@(w3)%">Probation ≤ @Fmt.Gwa(prob)</span>
+        <span style="width:@(w4)%">Terminated</span>
+    </div>
+</div>

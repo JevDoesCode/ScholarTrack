@@ -1,0 +1,168 @@
+@model ReviewCaseVM
+@{
+    var app = Model.App;
+    bool decided = app.Status == AppStatus.Approved || app.Status == AppStatus.Rejected;
+    var criteria = app.Program!.Criteria.OrderBy(c => c.CriterionId).ToList();
+    var docs = app.Documents.Where(d => !d.IsDeleted).OrderBy(d => d.DocumentId).ToList();
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+
+    ViewData["Crumb"] = isAdmin ? "Applications / #" + app.ApplicationId : "Review queue / #" + app.ApplicationId;
+    ViewData["Title"] = $"Application #{app.ApplicationId}";
+    ViewData["Subtitle"] = $"Submitted by {app.User?.FullName} · {app.Program.Name} · {app.Course} Year {app.YearLevel} · GWA {Fmt.Gwa(app.Gwa)}";
+}
+@section HeaderActions {
+    @Html.StatusBadge(app.Status)
+    <a class="btn btn-sm" asp-controller="@(isAdmin ? "Applications" : "Review")" asp-action="@(isAdmin ? "All" : "Queue")">Back</a>
+}
+
+<div class="layout wide-side">
+    <div>
+        <div class="card">
+            <div class="card-head">
+                <div><div class="card-title">Documents</div><div class="card-sub">Verify both required files. RequirementStatus: <strong>@app.RequirementStatus</strong></div></div>
+                <span class="pill @(app.RequirementStatus == RequirementState.Verified ? "pill-solid" : "pill-dashed")">@app.RequirementStatus</span>
+            </div>
+            @foreach (var type in DocTypes.Required)
+            {
+                var d = docs.LastOrDefault(x => x.DocumentType == type);
+                if (d == null)
+                {
+                    <div class="doc"><span class="doc-ic dark">@Html.Icon("file", 16)</span><div class="doc-meta"><strong>@type</strong><small>Not uploaded</small></div><span class="pill pill-dashed">Missing</span></div>
+                }
+                else
+                {
+                    <div class="doc">
+                        <span class="doc-ic">@Html.Icon("file", 16)</span>
+                        <div class="doc-meta"><strong>@type</strong><small>@d.OriginalFileName · @Fmt.Size(d.FileSize) · uploaded @Fmt.ShortDate(d.UploadedAt)@(d.IsVerified ? " · verified by " + d.VerifiedBy : "")</small></div>
+                        <div class="doc-actions">
+                            <a class="btn btn-sm" asp-controller="Files" asp-action="Document" asp-route-id="@d.DocumentId" target="_blank">View</a>
+                            <form asp-action="VerifyDocument" asp-route-id="@app.ApplicationId" method="post" class="inline-form">
+                                <input type="hidden" name="documentId" value="@d.DocumentId" />
+                                <input type="hidden" name="verified" value="@((!d.IsVerified).ToString().ToLower())" />
+                                @if (d.IsVerified) { <button type="submit" class="btn btn-sm btn-dark">@Html.Icon("check", 12) Verified</button> }
+                                else { <button type="submit" class="btn btn-sm btn-lime">Verify</button> }
+                            </form>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Comments</div><div class="card-sub">Shared with the student.</div></div></div>
+            @if (app.Comments.Count == 0) { <p class="muted">No comments yet.</p> }
+            @foreach (var c in app.Comments.OrderBy(c => c.CreatedAt))
+            {
+                bool student = c.UserId == app.UserId;
+                <div class="comment">
+                    @Html.Avatar(c.User?.FullName, student ? "" : "avatar-lime")
+                    <div><strong>@c.User?.FullName <small>· @(student ? "Student" : "Staff") · @Fmt.Stamp(c.CreatedAt)</small></strong><p>@c.Message</p></div>
+                </div>
+            }
+            <form asp-action="Comment" asp-route-id="@app.ApplicationId" method="post" class="stack" style="margin-top:16px">
+                <textarea name="message" class="textarea" maxlength="2000" placeholder="Write a comment for the student…" required></textarea>
+                <div><button type="submit" class="btn btn-dark btn-sm">@Html.Icon("send", 14) Post comment</button></div>
+            </form>
+        </div>
+    </div>
+
+    <aside>
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Eligibility checks</div><div class="card-sub">@app.Program.Name rules</div></div>@Html.EligibilityBadge(Model.Eligibility.IsEligible)</div>
+            @if (!Model.Eligibility.IsEligible)
+            {
+                <div class="callout" style="margin-bottom:10px">@Html.Icon("alert", 16)<div><strong>Ineligible flag</strong>@foreach (var r in Model.Eligibility.Reasons) { <span>@r<br /></span> }</div></div>
+            }
+            @foreach (var check in Model.Eligibility.Checks)
+            {
+                <div class="check-row">
+                    <span class="ci @(check.Passed ? "ok" : "bad")">@Html.Icon(check.Passed ? "check" : "x", 12)</span>
+                    <div class="grow"><strong>@check.Name</strong><small>@check.Detail</small></div>
+                    <strong>@check.Value</strong>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Evaluator decision</div><div class="card-sub">Rubric scores are 0 to 100 and weighted.</div></div></div>
+
+            @if (decided)
+            {
+                <div class="kv">
+                    <div><span>Decision</span><strong>@Html.StatusBadge(app.Status)</strong></div>
+                    <div><span>Decided on</span><strong>@Fmt.LongDate(app.DecidedAt)</strong></div>
+                    @foreach (var c in criteria)
+                    {
+                        Model.Scores.TryGetValue(c.CriterionId, out var sc);
+                        <div><span>@c.Name (@Fmt.Num(c.Weight)%)</span><strong>@(Model.Scores.ContainsKey(c.CriterionId) ? Fmt.Num(sc) : "—")</strong></div>
+                    }
+                    <div><span>Rubric total</span><strong>@(app.RubricScore != null ? Fmt.Num(app.RubricScore.Value) + " / 100" : "—")</strong></div>
+                </div>
+            }
+            else
+            {
+                <form id="rubric-form" asp-action="Decide" asp-route-id="@app.ApplicationId" method="post">
+                    @if (criteria.Count == 0)
+                    {
+                        <p class="muted" style="margin-bottom:12px">This program has no rubric criteria. You can approve or reject directly.</p>
+                    }
+                    @foreach (var c in criteria)
+                    {
+                        Model.Scores.TryGetValue(c.CriterionId, out var sc);
+                        bool has = Model.Scores.ContainsKey(c.CriterionId);
+                        if (isAdmin)
+                        {
+                            <div class="score-row">
+                                <div class="row"><span>@c.Name <span class="muted">· @Fmt.Num(c.Weight)%</span></span><strong>@(has ? Fmt.Num(sc) : "Not scored")</strong></div>
+                                <div class="meter"><span style="width:@(has ? Fmt.Num(sc) : "0")%"></span></div>
+                            </div>
+                        }
+                        else
+                        {
+                        <div class="score-row">
+                            <div class="row"><span>@c.Name <span class="muted">· @Fmt.Num(c.Weight)%</span></span>
+                                <input type="number" step="0.1" min="0" max="100" class="input" name="scores[@c.CriterionId]" value="@(has ? Fmt.Num(sc) : "")"
+                                       data-score data-weight="@Fmt.Num(c.Weight)" data-id="@c.CriterionId" placeholder="0–100" /></div>
+                            <div class="meter"><span id="meter-@c.CriterionId" style="width:@(has ? Fmt.Num(sc) : "0")%"></span></div>
+                        </div>
+                    }
+                        }
+                    @if (criteria.Count > 0)
+                    {
+                        <div class="row" style="justify-content:space-between;margin-top:16px"><span class="strong">Weighted total</span><span class="big-gwa md" style="font-size:28px"><span id="rubric-total">@(Model.Total != null ? Fmt.Num(Model.Total.Value) : "—")</span><span class="muted" style="font-size:13px"> / 100</span></span></div>
+                    }
+
+                    <div class="field" style="margin-top:16px">
+                        <label for="decision-comment">Comment <span class="muted">(required to request a revision)</span></label>
+                        <textarea id="decision-comment" name="comment" class="textarea" maxlength="2000" placeholder="Tell the student what you decided or what to fix…"></textarea>
+                    </div>
+
+                    <div class="stack-sm" style="margin-top:14px">
+                        @if (app.Status == AppStatus.Submitted && !isAdmin)
+                        {
+                            <button type="submit" name="decision" value="start" class="btn btn-block">Start review</button>
+                        }
+                        @if (criteria.Count > 0 && !isAdmin)
+                        {
+                            <button type="submit" name="decision" value="save" class="btn btn-block">Save scores</button>
+                        }
+                        <div class="row">
+                            <button type="submit" name="decision" value="revision" class="btn btn-outline" style="flex:1">Needs revision</button>
+                            <button type="submit" name="decision" value="reject" class="btn btn-outline" style="flex:1" data-confirm="Reject this application? This cannot be undone.">Reject</button>
+                        </div>
+                        <button type="submit" name="decision" value="approve" class="btn btn-lime btn-block"
+                                data-confirm="@(Model.Eligibility.IsEligible ? "Approve this application?" : "This application is flagged as ineligible. Approve it anyway?")">@Html.Icon("check", 14) @(isAdmin ? "Approve award" : "Approve")</button>
+                    </div>
+                </form>
+            }
+        </div>
+        @if (isAdmin)
+        {
+            <div class="card card-dark">
+                <div class="card-title">Soft delete application</div>
+                <p class="muted" style="margin:6px 0 14px;font-size:12.5px">Hides it from lists. The record stays in the database and can be restored.</p>
+                <form asp-controller="Applications" asp-action="Delete" asp-route-id="@app.ApplicationId" method="post" data-confirm="Soft delete application #@app.ApplicationId? Unreleased stipends are removed."><button class="btn btn-sm" type="submit">@Html.Icon("trash", 14) Soft delete</button></form>
+            </div>
+        }
+    </aside>
+</div>

@@ -1,0 +1,77 @@
+@model AllApplicationsVM
+@{
+    ViewData["Title"] = "Applications";
+    ViewData["Subtitle"] = "Every submitted application across all programs.";
+    string[] chips = { AppStatus.Submitted, AppStatus.UnderReview, AppStatus.NeedsRevision, AppStatus.Approved, AppStatus.Rejected };
+    var route = new { status = Model.Status, programId = Model.ProgramId, q = Model.Q, deleted = Model.ShowDeleted };
+}
+
+<div class="card">
+    <div class="toolbar">
+        <div class="chips grow">
+            <a class="chip @(string.IsNullOrEmpty(Model.Status) && !Model.ShowDeleted ? "active" : "")" asp-action="All" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q">All <span class="count">@Model.Total</span></a>
+            @foreach (var c in chips)
+            {
+                Model.Counts.TryGetValue(c, out var n);
+                <a class="chip @(Model.Status == c && !Model.ShowDeleted ? "active" : "")" asp-action="All" asp-route-status="@c" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q">@c <span class="count">@n</span></a>
+            }
+            @if (Model.DeletedCount > 0)
+            {
+                <a class="chip @(Model.ShowDeleted ? "active" : "")" asp-action="All" asp-route-deleted="true">Deleted <span class="count">@Model.DeletedCount</span></a>
+            }
+        </div>
+        <form method="get" asp-action="All" class="row">
+            <input type="hidden" name="status" value="@Model.Status" />
+            <select name="programId" class="select" data-autosubmit>
+                <option value="">All programs</option>
+                @foreach (var p in Model.Programs)
+                {
+                    <option value="@p.ProgramId" selected="@(Model.ProgramId == p.ProgramId)">@p.Name</option>
+                }
+            </select>
+            <div class="search"><span>@Html.Icon("search", 14)</span><input class="input" name="q" value="@Model.Q" placeholder="Search name, ID or program" /></div>
+        </form>
+    </div>
+
+    @if (Model.Rows.Items.Count == 0)
+    {
+        <div class="empty"><strong>No applications found</strong>@(Model.ShowDeleted ? "Nothing has been soft deleted." : "Applications appear here once students submit them.")</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Applicant</th><th>#</th><th>Program</th><th>GWA</th><th>Status</th><th>Eligibility</th><th>Score</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Rows.Items)
+                {
+                    <tr>
+                        <td><div class="person">@Html.Avatar(r.Name)<div><strong>@r.Name</strong><small>@r.StudentId</small></div></div></td>
+                        <td>#@r.ApplicationId</td>
+                        <td>@r.Program</td>
+                        <td><strong>@Fmt.Gwa(r.Gwa)</strong></td>
+                        <td>@Html.StatusBadge(r.Status)</td>
+                        <td>@Html.EligibilityBadge(r.IsEligible)</td>
+                        <td>@(r.RubricScore != null ? Fmt.Num(r.RubricScore.Value) : "—")</td>
+                        <td class="actions">
+                            @if (r.IsDeleted)
+                            {
+                                <form asp-action="Restore" asp-route-id="@r.ApplicationId" method="post" class="inline-form"><button class="btn btn-sm" type="submit">Restore</button></form>
+                            }
+                            else
+                            {
+                                <a class="btn btn-sm btn-dark" asp-controller="Review" asp-action="Case" asp-route-id="@r.ApplicationId">View</a>
+                                <form asp-action="Delete" asp-route-id="@r.ApplicationId" method="post" class="inline-form" data-confirm="Soft delete application #@r.ApplicationId? Unreleased stipends are removed. The record stays in the database and can be restored.">
+                                    <button class="btn btn-icon" type="submit" title="Soft delete">@Html.Icon("trash", 14)</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model='PagerModel.From(Model.Rows, "Applications", "All", route)' />
+    }
+    <p class="footnote">Deleting only hides a record. It stays in the database with IsDeleted set and can be restored.</p>
+</div>

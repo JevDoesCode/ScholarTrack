@@ -1,0 +1,95 @@
+@model ScholarsVM
+@{
+    ViewData["Title"] = "Scholars";
+    ViewData["Subtitle"] = "Registry of approved scholars, their standing and stipend status.";
+    var route = new { standing = Model.Standing, programId = Model.ProgramId, q = Model.Q, sort = Model.Sort, deleted = Model.ShowDeleted };
+}
+
+<div class="stats">
+    <div class="stat"><span class="stat-ic">@Html.Icon("users", 16)</span><div><div class="stat-label">Total scholars</div><div class="stat-value">@Model.Total</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("check", 16)</span><div><div class="stat-label">Good standing</div><div class="stat-value">@Model.Good</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("lock", 16)</span><div><div class="stat-label">Stipends on hold</div><div class="stat-value">@Model.OnHold</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("dollar", 16)</span><div><div class="stat-label">Released · @Model.CurrentTerm</div><div class="stat-value">@Model.ReleasedThisTerm</div></div></div>
+</div>
+
+<div class="layout">
+    <div class="card">
+        <div class="toolbar">
+            <div class="chips grow">
+                <a class="chip @(string.IsNullOrEmpty(Model.Standing) && !Model.ShowDeleted ? "active" : "")" asp-action="Index" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">All <span class="count">@Model.Total</span></a>
+                <a class="chip @(Model.Standing == Standings.Good ? "active" : "")" asp-action="Index" asp-route-standing="@Standings.Good" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">Good <span class="count">@Model.Good</span></a>
+                <a class="chip @(Model.Standing == Standings.Warning ? "active" : "")" asp-action="Index" asp-route-standing="@Standings.Warning" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">Warning <span class="count">@Model.Warning</span></a>
+                <a class="chip @(Model.Standing == Standings.Probation ? "active" : "")" asp-action="Index" asp-route-standing="@Standings.Probation" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">Probation <span class="count">@Model.Probation</span></a>
+                <a class="chip @(Model.Standing == "none" ? "active" : "")" asp-action="Index" asp-route-standing="none" asp-route-programId="@Model.ProgramId" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">No grades <span class="count">@Model.NoGrades</span></a>
+                @if (Model.DeletedCount > 0)
+                {
+                    <a class="chip @(Model.ShowDeleted ? "active" : "")" asp-action="Index" asp-route-deleted="true">Deleted <span class="count">@Model.DeletedCount</span></a>
+                }
+            </div>
+        </div>
+        <form method="get" asp-action="Index" class="toolbar">
+            <input type="hidden" name="standing" value="@Model.Standing" />
+            <input type="hidden" name="deleted" value="@Model.ShowDeleted.ToString().ToLower()" />
+            <div class="search grow"><span>@Html.Icon("search", 14)</span><input class="input" name="q" value="@Model.Q" placeholder="Search name, student ID or program" /></div>
+            <select name="programId" class="select" data-autosubmit>
+                <option value="">All programs</option>
+                @foreach (var p in Model.Programs) { <option value="@p.ProgramId" selected="@(Model.ProgramId == p.ProgramId)">@p.Name</option> }
+            </select>
+            <select name="sort" class="select" data-autosubmit>
+                <option value="name" selected="@(Model.Sort == "name")">Name A–Z</option>
+                <option value="namedesc" selected="@(Model.Sort == "namedesc")">Name Z–A</option>
+                <option value="gwa" selected="@(Model.Sort == "gwa")">GWA best first</option>
+                <option value="gwadesc" selected="@(Model.Sort == "gwadesc")">GWA worst first</option>
+            </select>
+        </form>
+
+        @if (Model.Rows.Items.Count == 0)
+        {
+            <div class="empty"><strong>No scholars found</strong>@(Model.Total == 0 ? "Approved applicants become scholars and appear here." : "Try a different filter or search.")</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Scholar</th><th>Program</th><th>Year</th><th>GWA</th><th>Standing</th><th>Stipend</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rows.Items)
+                    {
+                        <tr>
+                            <td><div class="person">@Html.Avatar(r.Name)<div><strong>@r.Name</strong><small>@r.StudentId</small></div></div></td>
+                            <td>@r.Program</td>
+                            <td>@r.Year</td>
+                            <td>@if (r.Gwa != null) { <strong>@Fmt.Gwa(r.Gwa.Value)</strong><span class="bar"><span style="width:@(Fmt.BarPct(r.Gwa.Value))%"></span></span> } else { <span class="muted">—</span> }</td>
+                            <td>@Html.StandingBadge(r.Standing)</td>
+                            <td>@if (r.Stipend != null) { @Html.PayBadge(r.Stipend) } else { <span class="muted">—</span> }</td>
+                            <td class="actions"><a class="btn btn-sm btn-dark" asp-action="Details" asp-route-id="@r.ApplicationId">View</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pager" model='PagerModel.From(Model.Rows, "Scholars", "Index", route)' />
+        }
+    </div>
+
+    <aside>
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Standing breakdown</div><div class="card-sub">Latest encoded term</div></div></div>
+            <div class="status-list">
+                <div><span>Good standing</span><strong>@Model.Good</strong></div>
+                <div><span>Warning</span><strong>@Model.Warning</strong></div>
+                <div><span>Probation</span><strong>@Model.Probation</strong></div>
+                <div><span>Terminated</span><strong>@Model.Terminated</strong></div>
+                <div><span>No grades yet</span><strong>@Model.NoGrades</strong></div>
+            </div>
+        </div>
+        @if (Model.OnHold > 0)
+        {
+            <div class="card card-dark">
+                <div class="card-title">@Model.OnHold stipend@(Model.OnHold == 1 ? "" : "s") on hold</div>
+                <p class="muted" style="margin:6px 0 14px;font-size:12.5px">Unverified grades or documents, or a standing below Good.</p>
+                <a class="btn btn-lime btn-sm" asp-controller="Stipends" asp-action="Index" asp-route-status="On Hold">Review holds</a>
+            </div>
+        }
+    </aside>
+</div>

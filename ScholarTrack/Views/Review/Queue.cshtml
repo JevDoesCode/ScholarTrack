@@ -1,0 +1,49 @@
+@model ReviewQueueVM
+@{
+    ViewData["Title"] = "Review queue";
+    ViewData["Subtitle"] = "Applications waiting for a decision. Oldest first.";
+    var route = new { filter = Model.Filter, q = Model.Q };
+}
+
+<div class="card">
+    <div class="toolbar">
+        <div class="chips grow">
+            <a class="chip @(Model.Filter == "all" ? "active" : "")" asp-action="Queue" asp-route-q="@Model.Q">All <span class="count">@Model.All</span></a>
+            <a class="chip @(Model.Filter == "submitted" ? "active" : "")" asp-action="Queue" asp-route-filter="submitted" asp-route-q="@Model.Q">Submitted <span class="count">@Model.Submitted</span></a>
+            <a class="chip @(Model.Filter == "review" ? "active" : "")" asp-action="Queue" asp-route-filter="review" asp-route-q="@Model.Q">Under review <span class="count">@Model.UnderReview</span></a>
+            <a class="chip @(Model.Filter == "ineligible" ? "active" : "")" asp-action="Queue" asp-route-filter="ineligible" asp-route-q="@Model.Q">Ineligible flag <span class="count">@Model.Ineligible</span></a>
+        </div>
+        <form method="get" asp-action="Queue">
+            <input type="hidden" name="filter" value="@Model.Filter" />
+            <div class="search"><span>@Html.Icon("search", 14)</span><input class="input" name="q" value="@Model.Q" placeholder="Search name, ID or program" /></div>
+        </form>
+    </div>
+
+    @if (Model.Rows.Items.Count == 0)
+    {
+        <div class="empty"><strong>The queue is empty</strong>Nothing matches this view right now.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Applicant</th><th>Program</th><th>GWA</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Rows.Items)
+                {
+                    <tr>
+                        <td><div class="person">@Html.Avatar(r.Name)<div><strong>@r.Name</strong><small>#@r.ApplicationId · @r.StudentId</small></div></div></td>
+                        <td>@r.Program</td>
+                        <td><strong>@Fmt.Gwa(r.Gwa)</strong></td>
+                        <td>@Html.EligibilityBadge(r.IsEligible)</td>
+                        <td>@Html.StatusBadge(r.Status)</td>
+                        <td class="muted">@Fmt.ShortDate(r.SubmittedAt)</td>
+                        <td class="actions"><a class="btn btn-sm btn-dark" asp-action="Case" asp-route-id="@r.ApplicationId">Review</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model='PagerModel.From(Model.Rows, "Review", "Queue", route)' />
+    }
+</div>

@@ -1,0 +1,51 @@
+@model PagedList<Notification>
+@{
+    ViewData["Title"] = "Notifications";
+    ViewData["Subtitle"] = $"{ViewBag.Unread} unread";
+}
+@section HeaderActions {
+    <form asp-action="ReadAll" method="post" class="inline-form"><button type="submit" class="btn btn-sm">Mark all as read</button></form>
+}
+
+@{
+    string filter = ViewBag.Filter as string ?? "";
+    int unread = (int)ViewBag.Unread;
+    int total = (int)ViewBag.Total;
+}
+<div class="layout">
+<div class="card">
+    <div class="toolbar">
+        <div class="chips grow">
+            <a class="chip @(filter == "" ? "active" : "")" asp-action="Index">All <span class="count">@total</span></a>
+            <a class="chip @(filter == "new" ? "active" : "")" asp-action="Index" asp-route-filter="new">New <span class="count">@unread</span></a>
+            <a class="chip @(filter == "read" ? "active" : "")" asp-action="Index" asp-route-filter="read">Read <span class="count">@(total - unread)</span></a>
+        </div>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty"><strong>No notifications</strong>Updates about your applications, grades and stipends appear here.</div>
+    }
+    else
+    {
+        <div class="notif-list">
+            @foreach (var n in Model.Items)
+            {
+                <form asp-action="Read" asp-route-id="@n.NotifId" method="post">
+                    <button type="submit" class="notif @(n.IsRead ? "" : "unread")">
+                        <span class="act-ic @(n.IsRead ? "" : "hl")">@Html.Icon("bell", 14)</span>
+                        <span><strong>@n.Message</strong><small>@Fmt.Stamp(n.CreatedAt) · @Fmt.Ago(n.CreatedAt)</small></span>
+                        <span class="pill @(n.IsRead ? "pill-gray" : "pill-solid")">@(n.IsRead ? "Read" : "New")</span>
+                    </button>
+                </form>
+            }
+        </div>
+        <partial name="_Pager" model='PagerModel.From(Model, "Notifications", "Index", new { filter })' />
+    }
+</div>
+<aside>
+    <div class="card">
+        <div class="card-head"><div class="card-title">Announcements</div></div>
+        <partial name="_AnnouncementList" model="((List<Announcement>)ViewBag.Announcements, false)" />
+    </div>
+</aside>
+</div>

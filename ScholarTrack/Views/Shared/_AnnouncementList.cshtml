@@ -1,0 +1,28 @@
+@* Model: (List<Announcement> items, bool canDelete) *@
+@model (List<Announcement> Items, bool CanDelete)
+@if (Model.Items.Count == 0)
+{
+    <div class="empty"><strong>No announcements</strong>Nothing has been posted yet.</div>
+}
+else
+{
+    <div class="stack-sm">
+        @foreach (var a in Model.Items)
+        {
+            <div class="doc">
+                <span class="doc-ic">@Html.Icon("megaphone", 16)</span>
+                <div class="doc-meta">
+                    <strong>@a.Title</strong>
+                    <small>@a.PostedBy · @Fmt.Ago(a.CreatedAt)@(a.DeadlineAt != null ? " · due " + Fmt.LongDate(a.DeadlineAt) : "")</small>
+                    <small style="white-space:normal">@a.Body</small>
+                </div>
+                @if (Model.CanDelete)
+                {
+                    <form asp-controller="Announcements" asp-action="Delete" asp-route-id="@a.AnnouncementId" method="post" data-confirm="Remove this announcement?" class="inline-form">
+                        <button type="submit" class="btn btn-icon" title="Remove">@Html.Icon("trash", 14)</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+}

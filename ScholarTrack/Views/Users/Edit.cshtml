@@ -1,0 +1,22 @@
+@model EditUserVM
+@{
+    ViewData["Title"] = "Edit user";
+    ViewData["Subtitle"] = Model.Email;
+}
+<div class="card" style="max-width:640px">
+    <form asp-action="Edit" method="post" class="stack" novalidate>
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="form-error"></div>
+        <div class="field"><label for="e-name">Full name</label><input id="e-name" asp-for="FullName" class="input" /><span class="field-error"><span asp-validation-for="FullName"></span></span></div>
+        <div class="field"><label>Email</label><input class="input" value="@Model.Email" readonly /></div>
+        <div class="form-grid">
+            <div class="field"><label for="e-role">Role</label>
+                <select id="e-role" name="Role" class="select">
+                    @foreach (var r in RoleNames.All) { <option value="@r" selected="@(Model.Role == r)">@r</option> }
+                </select><span class="field-error"><span asp-validation-for="Role"></span></span></div>
+            <div class="field"><label for="e-sid">Student ID</label><input id="e-sid" asp-for="StudentId" class="input" /></div>
+        </div>
+        <div class="field"><label for="e-pw">New password</label><input id="e-pw" asp-for="NewPassword" type="password" class="input" autocomplete="new-password" /><span class="hint">Leave empty to keep the current password.</span><span class="field-error"><span asp-validation-for="NewPassword"></span></span></div>
+        <div class="row"><button class="btn btn-lime" type="submit">Save changes</button><a class="btn" asp-action="Index">Cancel</a></div>
+    </form>
+</div>

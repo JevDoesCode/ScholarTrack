@@ -1,0 +1,44 @@
+@model SetupVM
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "First-time setup";
+}
+@section Hero {
+    <h2>Set up ScholarTrack.</h2>
+    <ul class="ticks">
+        <li>@Html.Icon("check", 14) No Admin account exists yet</li>
+        <li>@Html.Icon("check", 14) Create the first administrator to get started</li>
+        <li>@Html.Icon("check", 14) Then add programs, evaluators and open applications</li>
+    </ul>
+}
+
+<h1>Create the administrator</h1>
+<p class="sub">This one-time screen disappears as soon as an Admin account exists.</p>
+
+<form asp-action="Setup" method="post" class="stack" novalidate>
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+
+    <div class="field">
+        <label asp-for="FullName">Full name</label>
+        <input asp-for="FullName" class="input" placeholder="Name Surname" autocomplete="name" />
+        <span asp-validation-for="FullName" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" class="input" placeholder="admin@@school.edu" autocomplete="username" />
+        <span asp-validation-for="Email" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Password</label>
+        <input asp-for="Password" class="input" autocomplete="new-password" />
+        <span class="hint">At least 6 characters, with an uppercase letter and a digit.</span>
+        <span asp-validation-for="Password" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="ConfirmPassword">Confirm password</label>
+        <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+    </div>
+
+    <button type="submit" class="btn btn-lime btn-block">Create administrator</button>
+</form>

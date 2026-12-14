@@ -1,0 +1,34 @@
+@model EvaluatorDashboardVM
+@{
+    ViewData["Title"] = $"Hi {Model.FirstName}, welcome back";
+    ViewData["Subtitle"] = "Applications and grades waiting for your review.";
+}
+@section HeaderActions {
+    <a class="btn btn-lime" asp-controller="Review" asp-action="Queue">Open review queue @Html.Icon("arrow", 14)</a>
+}
+
+<div class="stats three">
+    <div class="stat"><span class="stat-ic">@Html.Icon("file", 16)</span><div><div class="stat-label">Awaiting my review</div><div class="stat-value">@Model.Awaiting</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("pencil", 16)</span><div><div class="stat-label">Needs revision sent</div><div class="stat-value">@Model.NeedsRevision</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("shield", 16)</span><div><div class="stat-label">Grades to verify</div><div class="stat-value">@Model.GradesToVerify</div></div></div>
+</div>
+
+<div class="layout">
+    <div class="card">
+        <div class="card-head">
+            <div><div class="card-title">Review queue</div><div class="card-sub">Oldest submissions first</div></div>
+            <a class="btn btn-sm btn-outline" asp-controller="Review" asp-action="Queue">View all</a>
+        </div>
+        <partial name="_QueueTable" model="Model.Queue" />
+    </div>
+    <aside>
+        <div class="card">
+            <div class="card-head"><div class="card-title">Recent activity</div></div>
+            <partial name="_ActivityList" model="Model.Activity" />
+        </div>
+        <div class="card">
+            <div class="card-head"><div class="card-title">Announcements</div></div>
+            <partial name="_AnnouncementList" model="(Model.Announcements, false)" />
+        </div>
+    </aside>
+</div>

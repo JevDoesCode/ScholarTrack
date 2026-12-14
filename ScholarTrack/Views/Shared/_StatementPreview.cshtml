@@ -1,0 +1,28 @@
+@model StipendsVM
+<div class="card">
+    <div class="card-title">Statement summary</div>
+    <div class="card-sub" style="margin-bottom:12px">Released stipends not billed yet.</div>
+
+    <form method="get" asp-controller="Stipends" asp-action="Index" class="stack-sm">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <select name="previewProgramId" class="select sm" data-autosubmit>
+            @foreach (var p in Model.Programs) { <option value="@p.ProgramId" selected="@(p.ProgramId == Model.PreviewProgramId)">@p.Name</option> }
+        </select>
+        <select name="previewTerm" class="select sm" data-autosubmit>
+            @foreach (var t in Model.TermOptions) { <option value="@t" selected="@(t == Model.PreviewTerm)">@t</option> }
+        </select>
+        <noscript><button class="btn btn-sm" type="submit">Update</button></noscript>
+    </form>
+
+    <div class="kv total" style="margin-top:10px">
+        <div><span>Released stipends</span><strong>@(Model.PreviewCount == 0 ? "None" : Model.PreviewSameAmount ? $"{Model.PreviewCount} × {Fmt.PesoShort(Model.PreviewUnit)}" : $"{Model.PreviewCount} stipends")</strong></div>
+        <div><span>Total to bill</span><strong>@Fmt.Peso(Model.PreviewTotal)</strong></div>
+    </div>
+
+    <form asp-controller="Billing" asp-action="Generate" method="post" style="margin-top:14px">
+        <input type="hidden" name="programId" value="@Model.PreviewProgramId" />
+        <input type="hidden" name="term" value="@Model.PreviewTerm" />
+        <button type="submit" class="btn btn-dark btn-block" @(Model.PreviewCount == 0 || Model.PreviewProgramId == 0 ? "disabled" : "")>Generate statement</button>
+    </form>
+    <p class="footnote">Generating again for the same program and term never bills a stipend twice.</p>
+</div>

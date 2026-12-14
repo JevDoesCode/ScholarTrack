@@ -1,0 +1,97 @@
+@model MyStipendsVM
+@{
+    ViewData["Title"] = "My stipends";
+    ViewData["Subtitle"] = "Your payout schedule and acknowledgment receipts.";
+}
+
+<div class="stats">
+    <div class="stat"><span class="stat-ic">@Html.Icon("dollar", 16)</span><div><div class="stat-label">Released</div><div class="stat-value sm">@Fmt.PesoShort(Model.ReleasedTotal)</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("clock", 16)</span><div><div class="stat-label">Pending</div><div class="stat-value sm">@Fmt.PesoShort(Model.PendingTotal)</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("lock", 16)</span><div><div class="stat-label">On hold</div><div class="stat-value sm">@Fmt.PesoShort(Model.OnHoldTotal)</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("upload", 16)</span><div><div class="stat-label">Receipts sent</div><div class="stat-value sm">@Model.ReceiptsSent of @Model.ReleasedCount</div></div></div>
+</div>
+
+<div class="layout">
+    <div>
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Payout schedule</div><div class="card-sub">Stipends are released after your documents and grades are verified and your standing is Good.</div></div></div>
+            @if (Model.Items.Count == 0)
+            {
+                <div class="empty"><strong>No stipends scheduled yet</strong>Once an administrator schedules a payout for your term, it appears here.</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Term</th><th class="num">Amount</th><th>Status</th><th>Details</th></tr></thead>
+                        <tbody>
+                        @foreach (var d in Model.Items)
+                        {
+                            <tr>
+                                <td><strong>@d.Term</strong></td>
+                                <td class="num"><strong>@Fmt.Peso(d.Amount)</strong></td>
+                                <td>@Html.PayBadge(d.PaymentStatus)</td>
+                                <td class="muted">
+                                    @if (d.PaymentStatus == PayStatus.OnHold) { <span>On hold: @d.HoldReason</span> }
+                                    else if (d.PaymentStatus == PayStatus.Pending) { <span>Next payout after final approval</span> }
+                                    else if (d.IsReleased)
+                                    {
+                                        <span>Released @Fmt.ShortDate(d.ReleasedAt)</span>
+                                        @if (d.AckFilePath != null) { <span> · <a asp-controller="Files" asp-action="Receipt" asp-route-id="@d.DisbursementId" target="_blank">View receipt</a></span> }
+                                        else { <span> · receipt needed</span> }
+                                    }
+                                    else { <span>—</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <aside>
+        <div class="card">
+            <div class="card-title" style="margin-bottom:6px">Acknowledgment receipt</div>
+            <div class="card-sub" style="margin-bottom:12px">Upload your signed receipt after a stipend is released.</div>
+            @if (Model.NeedsReceipt.Count == 0)
+            {
+                <div class="empty" style="padding:18px 8px"><strong>No receipts needed</strong>@(Model.ReleasedCount == 0 ? "Nothing has been released yet." : "All released stipends are acknowledged.")</div>
+            }
+            else
+            {
+                <form asp-action="UploadReceipt" method="post" enctype="multipart/form-data" class="stack">
+                    <div class="field">
+                        <label for="receipt-for">Stipend</label>
+                        <select id="receipt-for" name="id" class="select">
+                            @foreach (var d in Model.NeedsReceipt) { <option value="@d.DisbursementId">@d.Term · @Fmt.PesoShort(d.Amount)</option> }
+                        </select>
+                    </div>
+                    <label class="dropzone"><span class="dz-ic">@Html.Icon("upload", 16)</span><strong>Choose or drop your receipt</strong><small>.pdf .jpg .png · max 5 MB</small><span class="dz-name"></span><input type="file" name="file" accept=".pdf,.jpg,.png" required /></label>
+                    <button type="submit" class="btn btn-lime btn-block">Upload receipt</button>
+                </form>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-title" style="margin-bottom:10px">Timeline</div>
+            @if (Model.Items.Count == 0) { <p class="muted">Nothing yet.</p> }
+            else
+            {
+                <ul class="timeline">
+                    @foreach (var d in Model.Items.Take(5))
+                    {
+                        <li>
+                            <span class="act-ic @(d.IsReleased ? "" : "hl")">@Html.Icon(d.IsReleased ? "check" : d.PaymentStatus == PayStatus.OnHold ? "lock" : "clock", 14)</span>
+                            <div>
+                                <strong>@d.Term · @Fmt.PesoShort(d.Amount)</strong>
+                                <small>@(d.IsReleased ? "Released " + Fmt.ShortDate(d.ReleasedAt) + (d.AckFilePath == null ? " · upload your receipt" : " · receipt sent") : d.PaymentStatus == PayStatus.OnHold ? "On hold: " + d.HoldReason : d.PaymentStatus)</small>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </aside>
+</div>

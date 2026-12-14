@@ -1,0 +1,36 @@
+@using ScholarTrack.Controllers
+@model SidebarVM
+<aside class="sidebar">
+    <a class="brand" asp-controller="Dashboard" asp-action="Index">
+        <span class="brand-mark">@Html.Icon("cap", 18)</span>
+        <span>ScholarTrack</span>
+    </a>
+
+    <nav class="nav">
+        @foreach (var item in Model.Items)
+        {
+            var active = item.ActiveControllers.Contains(Model.CurrentController);
+            <a class="nav-link @(active ? "active" : "")" asp-controller="@item.Controller" asp-action="@item.Action">
+                @Html.Icon(item.Icon, 16)
+                <span>@item.Label</span>
+                @if (item.Badge > 0)
+                {
+                    <span class="nav-badge">@item.Badge</span>
+                }
+            </a>
+        }
+    </nav>
+
+    <div class="user-card">
+        <div class="user-row">
+            @Html.Avatar(Model.FullName, "avatar-lime")
+            <div class="user-meta">
+                <strong>@Model.FullName</strong>
+                <span>@Model.Role</span>
+            </div>
+        </div>
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit" class="logout">@Html.Icon("logout", 14) Log out</button>
+        </form>
+    </div>
+</aside>

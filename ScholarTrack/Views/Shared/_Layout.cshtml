@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "ScholarTrack") · ScholarTrack</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="shell">
+    @await Component.InvokeAsync("Sidebar")
+
+    <main class="main">
+        <header class="page-head">
+            <div class="page-title">
+                @if (ViewData["Crumb"] is string crumb)
+                {
+                    <div class="crumb">@crumb</div>
+                }
+                <h1>@ViewData["Title"]</h1>
+                @if (ViewData["Subtitle"] is string subtitle && subtitle.Length > 0)
+                {
+                    <p class="sub">@subtitle</p>
+                }
+            </div>
+            <div class="head-actions">
+                @await RenderSectionAsync("HeaderActions", required: false)
+                @await Component.InvokeAsync("NotificationBell")
+            </div>
+        </header>
+
+        @if (TempData["Flash"] is string flash)
+        {
+            <div class="flash flash-ok" role="status">@Html.Icon("check", 16) <span>@flash</span></div>
+        }
+        @if (TempData["FlashError"] is string flashError)
+        {
+            <div class="flash flash-err" role="alert">@Html.Icon("alert", 16) <span>@flashError</span></div>
+        }
+
+        @RenderBody()
+    </main>
+</div>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

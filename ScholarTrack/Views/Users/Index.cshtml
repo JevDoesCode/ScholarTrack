@@ -1,0 +1,64 @@
+@model UsersVM
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Subtitle"] = "Manage Student, Evaluator and Admin accounts.";
+    var route = new { role = Model.Role, q = Model.Q };
+}
+<div class="layout">
+    <div class="card">
+        <div class="toolbar">
+            <div class="chips grow">
+                <a class="chip @(string.IsNullOrEmpty(Model.Role) ? "active" : "")" asp-action="Index" asp-route-q="@Model.Q">All <span class="count">@Model.All</span></a>
+                <a class="chip @(Model.Role == RoleNames.Student ? "active" : "")" asp-action="Index" asp-route-role="@RoleNames.Student" asp-route-q="@Model.Q">Students <span class="count">@Model.Students</span></a>
+                <a class="chip @(Model.Role == RoleNames.Evaluator ? "active" : "")" asp-action="Index" asp-route-role="@RoleNames.Evaluator" asp-route-q="@Model.Q">Evaluators <span class="count">@Model.Evaluators</span></a>
+                <a class="chip @(Model.Role == RoleNames.Admin ? "active" : "")" asp-action="Index" asp-route-role="@RoleNames.Admin" asp-route-q="@Model.Q">Admins <span class="count">@Model.Admins</span></a>
+            </div>
+            <form method="get" asp-action="Index" class="row">
+                <input type="hidden" name="role" value="@Model.Role" />
+                <div class="search"><span>@Html.Icon("search", 14)</span><input class="input" name="q" value="@Model.Q" placeholder="Search name, email or ID" /></div>
+            </form>
+        </div>
+        @if (Model.Rows.Items.Count == 0)
+        {
+            <div class="empty"><strong>No users found</strong>Try a different filter or search.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>User</th><th>Role</th><th>Student ID</th><th>Created</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var u in Model.Rows.Items)
+                {
+                    <tr>
+                        <td><div class="person">@Html.Avatar(u.FullName)<div><strong>@u.FullName</strong><small>@u.Email</small></div></div></td>
+                        <td>@Html.RoleBadge(u.Role)</td>
+                        <td>@(u.StudentId ?? "—")</td>
+                        <td>@Fmt.LongDate(u.CreatedAt)</td>
+                        <td class="actions">
+                            <a class="btn btn-sm" asp-action="Edit" asp-route-id="@u.Id">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="inline-form" data-confirm="Soft delete @u.FullName? They will no longer be able to sign in."><button class="btn btn-icon" type="submit" title="Delete">@Html.Icon("trash", 14)</button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+            <partial name="_Pager" model='PagerModel.From(Model.Rows, "Users", "Index", route)' />
+        }
+    </div>
+    <aside>
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Add staff account</div><div class="card-sub">Students register themselves.</div></div></div>
+            <form asp-action="Create" method="post" class="stack" novalidate>
+                <div asp-validation-summary="ModelOnly" class="form-error"></div>
+                <div class="field"><label for="u-name">Full name</label><input id="u-name" name="Form.FullName" value="@Model.Form.FullName" class="input" /><span class="field-error">@Html.ValidationMessage("Form.FullName")</span></div>
+                <div class="field"><label for="u-email">Email</label><input id="u-email" name="Form.Email" value="@Model.Form.Email" type="email" class="input" /><span class="field-error">@Html.ValidationMessage("Form.Email")</span></div>
+                <div class="field"><label for="u-role">Role</label>
+                    <select id="u-role" name="Form.Role" class="select">
+                        <option value="@RoleNames.Evaluator" selected="@(Model.Form.Role == RoleNames.Evaluator)">Evaluator</option>
+                        <option value="@RoleNames.Admin" selected="@(Model.Form.Role == RoleNames.Admin)">Admin</option>
+                    </select><span class="field-error">@Html.ValidationMessage("Form.Role")</span></div>
+                <div class="field"><label for="u-pw">Temporary password</label><input id="u-pw" name="Form.Password" type="password" class="input" autocomplete="new-password" /><span class="hint">At least 6 characters, one uppercase letter and one digit.</span><span class="field-error">@Html.ValidationMessage("Form.Password")</span></div>
+                <button class="btn btn-lime" type="submit">Create account</button>
+            </form>
+        </div>
+    </aside>
+</div>

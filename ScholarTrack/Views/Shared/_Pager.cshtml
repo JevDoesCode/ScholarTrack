@@ -1,0 +1,30 @@
+@model PagerModel
+@{
+    string Link(int page)
+    {
+        var rv = new Microsoft.AspNetCore.Routing.RouteValueDictionary(Model.Route);
+        rv["page"] = page;
+        return Url.Action(Model.Action, Model.Controller, rv) ?? "#";
+    }
+}
+<div class="pager">
+    <span class="muted">Page @Model.Page of @Model.TotalPages · @Model.Shown of @Model.Total shown</span>
+    <div class="pager-btns">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-gray" href="@Link(Model.Page - 1)">Previous</a>
+        }
+        else
+        {
+            <span class="btn btn-sm btn-gray is-disabled">Previous</span>
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-sm btn-dark" href="@Link(Model.Page + 1)">Next</a>
+        }
+        else
+        {
+            <span class="btn btn-sm btn-gray is-disabled">Next</span>
+        }
+    </div>
+</div>

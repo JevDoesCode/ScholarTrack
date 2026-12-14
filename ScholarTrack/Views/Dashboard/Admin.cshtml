@@ -1,0 +1,69 @@
+@model AdminDashboardVM
+@{
+    ViewData["Title"] = $"Hi {Model.FirstName}, welcome back";
+    ViewData["Subtitle"] = "Here is what needs your attention today.";
+}
+@section HeaderActions {
+    <a class="btn btn-lime" asp-controller="Review" asp-action="Queue">Open review queue @Html.Icon("arrow", 14)</a>
+}
+
+<div class="stats">
+    <div class="stat"><span class="stat-ic">@Html.Icon("file", 16)</span><div><div class="stat-label">Awaiting review</div><div class="stat-value">@Model.Awaiting @if (Model.AwaitingNew > 0) { <span class="delta">+@Model.AwaitingNew</span> }</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("pencil", 16)</span><div><div class="stat-label">Needs revision</div><div class="stat-value">@Model.NeedsRevision</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("users", 16)</span><div><div class="stat-label">Approved scholars</div><div class="stat-value">@Model.Approved @if (Model.ApprovedNew > 0) { <span class="delta">+@Model.ApprovedNew</span> }</div></div></div>
+    <div class="stat"><span class="stat-ic">@Html.Icon("lock", 16)</span><div><div class="stat-label">Stipends on hold</div><div class="stat-value">@Model.OnHold</div></div></div>
+</div>
+
+<div class="layout">
+    <div>
+        <div class="card">
+            <div class="card-head">
+                <div><div class="card-title">Review queue</div><div class="card-sub">Oldest submissions first</div></div>
+                <a class="btn btn-sm btn-outline" asp-controller="Applications" asp-action="All">View all</a>
+            </div>
+            <partial name="_QueueTable" model="Model.Queue" />
+        </div>
+
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Post an announcement</div><div class="card-sub">Everyone gets a notification. Add a deadline to send reminders before it.</div></div></div>
+            <form asp-controller="Announcements" asp-action="Create" method="post" class="stack">
+                <div class="form-grid">
+                    <div class="field"><label for="ann-title">Title</label><input id="ann-title" name="title" class="input" maxlength="150" required placeholder="Submit term grade proof" /></div>
+                    <div class="field"><label for="ann-deadline">Deadline (optional)</label><input id="ann-deadline" name="deadline" type="date" class="input" /></div>
+                </div>
+                <div class="field"><label for="ann-body">Message</label><textarea id="ann-body" name="body" class="textarea" maxlength="2000" required placeholder="Write the announcement…"></textarea></div>
+                <div><button type="submit" class="btn btn-dark">@Html.Icon("megaphone", 14) Post announcement</button></div>
+            </form>
+            @if (Model.Announcements.Count > 0)
+            {
+                <div style="margin-top:16px"><partial name="_AnnouncementList" model="(Model.Announcements, true)" /></div>
+            }
+        </div>
+    </div>
+
+    <aside>
+        <div class="card">
+            <div class="card-head"><div class="card-title">Recent activity</div></div>
+            <partial name="_ActivityList" model="Model.Activity" />
+        </div>
+
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Application status</div><div class="card-sub">@Model.TotalApps submitted in total</div></div></div>
+            <div class="status-list">
+                <div><span>Approved</span><strong>@Model.Approved</strong></div>
+                <div><span>In review</span><strong>@Model.InReview</strong></div>
+                <div><span>Needs revision</span><strong>@Model.NeedsRevision</strong></div>
+                <div><span>Rejected</span><strong>@Model.Rejected</strong></div>
+            </div>
+        </div>
+
+        @if (Model.OnHold > 0)
+        {
+            <div class="card card-dark">
+                <div class="card-title">@Model.OnHold stipend@(Model.OnHold == 1 ? "" : "s") on hold</div>
+                <p class="muted" style="margin:6px 0 14px;font-size:12.5px">Scholars with unverified grades, documents or a standing below Good.</p>
+                <a class="btn btn-lime btn-sm" asp-controller="Stipends" asp-action="Index" asp-route-status="On Hold">Review holds</a>
+            </div>
+        }
+    </aside>
+</div>

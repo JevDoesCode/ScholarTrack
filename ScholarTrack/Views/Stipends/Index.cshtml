@@ -1,0 +1,230 @@
+@model StipendsVM
+@{
+    ViewData["Title"] = "Stipends & billing";
+    ViewData["Subtitle"] = "Release stipends, keep program budgets in check and bill sponsors.";
+    string returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+    var stipendRoute = new { tab = "stipends", term = Model.Term, status = Model.Status };
+}
+
+@* ---------- Budget cards ---------- *@
+@if (Model.Funds.Count > 0)
+{
+    <div class="funds">
+        @foreach (var f in Model.Funds)
+        {
+            <div class="fund">
+                <div class="fund-head"><span>@f.Name</span><span class="pill">@f.UsedPct% used</span></div>
+                <div class="progress"><span style="width:@(f.UsedPct)%"></span></div>
+                <div class="fund-remaining">REMAINING</div>
+                <div class="fund-amount">@Fmt.PesoShort(f.Remaining)</div>
+                <div class="fund-meta">
+                    <div>Total<strong>@Fmt.PesoShort(f.Total)</strong></div>
+                    <div>Allocated<strong>@Fmt.PesoShort(f.Allocated)</strong></div>
+                    <div>Disbursed<strong>@Fmt.PesoShort(f.Disbursed)</strong></div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<div class="tabs">
+    <a class="tab @(Model.Tab == "stipends" ? "active" : "")" asp-action="Index" asp-route-tab="stipends">Stipends</a>
+    <a class="tab @(Model.Tab == "billing" ? "active" : "")" asp-action="Index" asp-route-tab="billing">Billing statements</a>
+    <a class="tab @(Model.Tab == "budgets" ? "active" : "")" asp-action="Index" asp-route-tab="budgets">Budgets</a>
+</div>
+
+@if (Model.Tab == "stipends")
+{
+    <div class="layout">
+        <div class="card">
+            <details class="panel">
+                <summary class="btn btn-lime btn-sm" style="display:inline-flex">@Html.Icon("plus", 14) Generate schedule</summary>
+                <div class="panel-box">
+                    <form asp-action="GenerateSchedule" method="post" class="stack">
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <div class="form-grid three">
+                            <div class="field"><label for="gs-program">Program</label>
+                                <select id="gs-program" name="programId" class="select"><option value="">All programs</option>@foreach (var p in Model.Programs) { <option value="@p.ProgramId">@p.Name</option> }</select></div>
+                            <div class="field"><label for="gs-term">Term</label>
+                                <select id="gs-term" name="term" class="select">@foreach (var t in Model.TermOptions) { <option value="@t" selected="@(t == Model.DefaultTerm)">@t</option> }</select></div>
+                            <div class="field"><label for="gs-amount">Amount (optional)</label>
+                                <input id="gs-amount" name="amount" type="number" step="0.01" min="0.01" class="input" placeholder="Program default" /></div>
+                        </div>
+                        <span class="hint">Creates one stipend per approved scholar that has none for the term. Scholars with unverified documents or grades, or a standing below Good, are placed On Hold automatically.</span>
+                        <div><button class="btn btn-dark btn-sm" type="submit">Create schedule</button></div>
+                    </form>
+                </div>
+            </details>
+
+            <form method="get" asp-action="Index" class="toolbar">
+                <input type="hidden" name="tab" value="stipends" />
+                <div class="chips grow">
+                    <a class="chip @(string.IsNullOrEmpty(Model.Status) ? "active" : "")" asp-action="Index" asp-route-tab="stipends" asp-route-term="@Model.Term">All <span class="count">@Model.CountAll</span></a>
+                    <a class="chip @(Model.Status == PayStatus.Pending ? "active" : "")" asp-action="Index" asp-route-tab="stipends" asp-route-term="@Model.Term" asp-route-status="@PayStatus.Pending">Pending <span class="count">@Model.CountPending</span></a>
+                    <a class="chip @(Model.Status == PayStatus.OnHold ? "active" : "")" asp-action="Index" asp-route-tab="stipends" asp-route-term="@Model.Term" asp-route-status="@PayStatus.OnHold">On hold <span class="count">@Model.CountOnHold</span></a>
+                    <a class="chip @(Model.Status == PayStatus.Released ? "active" : "")" asp-action="Index" asp-route-tab="stipends" asp-route-term="@Model.Term" asp-route-status="@PayStatus.Released">Released <span class="count">@Model.CountReleased</span></a>
+                </div>
+                <input type="hidden" name="status" value="@Model.Status" />
+                <select name="term" class="select" data-autosubmit>
+                    <option value="">All terms</option>
+                    @foreach (var t in Model.TermOptions) { <option value="@t" selected="@(t == Model.Term)">@t</option> }
+                </select>
+            </form>
+
+            @if (Model.Stipends.Items.Count == 0)
+            {
+                <div class="empty"><strong>No stipends here</strong>Use “Generate schedule” to create stipends for approved scholars.</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Scholar</th><th>Program</th><th>Term</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var s in Model.Stipends.Items)
+                        {
+                            bool released = s.Status == PayStatus.Released || s.Status == PayStatus.Claimed;
+                            <tr>
+                                <td><div class="person">@Html.Avatar(s.Name)<div><strong>@s.Name</strong><small>@s.StudentId</small></div></div></td>
+                                <td>@s.Program</td>
+                                <td class="muted">@s.Term</td>
+                                <td class="num"><strong>@Fmt.Peso(s.Amount)</strong></td>
+                                <td>@Html.PayBadge(s.Status)@if (s.Status == PayStatus.OnHold && !string.IsNullOrEmpty(s.HoldReason)) { <div class="muted" style="font-size:11px;margin-top:3px">@s.HoldReason</div> }@if (released && s.HasReceipt) { <div style="margin-top:3px"><a style="font-size:11px" asp-controller="Files" asp-action="Receipt" asp-route-id="@s.DisbursementId" target="_blank">Receipt</a></div> }</td>
+                                <td class="actions">
+                                    @if (s.Status == PayStatus.Pending)
+                                    {
+                                        <form asp-action="Release" asp-route-id="@s.DisbursementId" method="post" class="inline-form" data-confirm="Release @Fmt.Peso(s.Amount) to @s.Name? This deducts it from the program budget.">
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button class="btn btn-sm btn-lime" type="submit">Release</button>
+                                        </form>
+                                    }
+                                    else if (s.Status == PayStatus.OnHold)
+                                    {
+                                        <span class="btn btn-sm btn-gray is-disabled" title="Release stays disabled until grades and documents are verified and standing is Good">@Html.Icon("lock", 12) Release</span>
+                                    }
+                                    else if (released && s.BillingId == null)
+                                    {
+                                        <form asp-action="Return" asp-route-id="@s.DisbursementId" method="post" class="inline-form" data-confirm="Mark this stipend as returned? The amount goes back to the program budget.">
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button class="btn btn-sm" type="submit">Mark returned</button>
+                                        </form>
+                                    }
+                                    @if (!released && s.Status != PayStatus.Returned)
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@s.DisbursementId" method="post" class="inline-form" data-confirm="Remove this stipend from the schedule?">
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button class="btn btn-icon" type="submit" title="Remove">@Html.Icon("trash", 14)</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <partial name="_Pager" model='PagerModel.From(Model.Stipends, "Stipends", "Index", stipendRoute)' />
+            }
+            <p class="footnote">Release stays disabled until grades and documents are verified and standing is Good. Releasing deducts the amount from the program budget.</p>
+        </div>
+
+        <aside>
+            <partial name="_StatementPreview" model="Model" />
+        </aside>
+    </div>
+}
+else if (Model.Tab == "billing")
+{
+    <div class="layout">
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Billing statements</div><div class="card-sub">One statement per program and term. Each stipend is billed once.</div></div></div>
+            @if (Model.Statements.Count == 0)
+            {
+                <div class="empty"><strong>No statements yet</strong>Generate one from the summary card once stipends are released.</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Program</th><th>Term</th><th>Stipends</th><th class="num">Total</th><th>Billed</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var r in Model.Statements)
+                        {
+                            var s = r.Statement;
+                            <tr class="@(Model.Selected?.Statement.BillingId == s.BillingId ? "selected" : "")">
+                                <td><strong>@s.Program?.Name</strong></td>
+                                <td class="muted">@s.Term</td>
+                                <td>@r.Count</td>
+                                <td class="num"><strong>@Fmt.Peso(s.TotalAmount)</strong></td>
+                                <td class="muted">@Fmt.ShortDate(s.BilledDate)</td>
+                                <td>@Html.BillBadge(s.Status)</td>
+                                <td class="actions">
+                                    <a class="btn btn-sm" asp-action="Index" asp-route-tab="billing" asp-route-statementId="@s.BillingId">View</a>
+                                    @if (s.Status == BillStatus.Unpaid)
+                                    {
+                                        <form asp-controller="Billing" asp-action="MarkPaid" asp-route-id="@s.BillingId" method="post" class="inline-form" data-confirm="Mark this statement as paid? Paid statements are locked."><button class="btn btn-sm btn-lime" type="submit">Mark paid</button></form>
+                                        <form asp-controller="Billing" asp-action="Delete" asp-route-id="@s.BillingId" method="post" class="inline-form" data-confirm="Delete this unpaid statement? Its stipends can be billed again."><button class="btn btn-icon" type="submit" title="Delete">@Html.Icon("trash", 14)</button></form>
+                                    }
+                                    else { <span class="pill pill-dashed">@Html.Icon("lock", 12) Locked</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <aside>
+            @if (Model.Selected != null)
+            {
+                var s = Model.Selected.Statement;
+                <div class="card">
+                    <div class="card-head"><div><div class="card-title">@s.Program?.Name</div><div class="card-sub">@s.Term · billed @Fmt.LongDate(s.BilledDate)</div></div>@Html.BillBadge(s.Status)</div>
+                    <div class="kv">
+                        @foreach (var i in Model.SelectedItems)
+                        {
+                            <div><span>@i.Name</span><strong>@Fmt.Peso(i.Amount)</strong></div>
+                        }
+                    </div>
+                    <div class="kv total" style="margin-top:8px"><div><span>Total due</span><strong>@Fmt.Peso(s.TotalAmount)</strong></div></div>
+                    @if (s.Status == BillStatus.Paid)
+                    {
+                        <div class="callout" style="margin-top:12px">@Html.Icon("lock", 16)<div><strong>Paid and locked</strong><span class="muted">Paid on @Fmt.LongDate(s.PaidDate). No further changes.</span></div></div>
+                    }
+                </div>
+            }
+            <partial name="_StatementPreview" model="Model" />
+        </aside>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-head"><div><div class="card-title">Program budgets</div><div class="card-sub">Remaining = Total budget − Disbursed. Allocated and disbursed amounts update automatically.</div></div></div>
+        @if (Model.Funds.Count == 0)
+        {
+            <div class="empty"><strong>No programs yet</strong>Create a scholarship program to set its budget.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Program</th><th class="num">Total</th><th class="num">Allocated</th><th class="num">Disbursed</th><th class="num">Remaining</th><th>Used</th></tr></thead>
+                    <tbody>
+                    @foreach (var f in Model.Funds)
+                    {
+                        <tr>
+                            <td><strong>@f.Name</strong></td>
+                            <td class="num">@Fmt.Peso(f.Total)</td>
+                            <td class="num">@Fmt.Peso(f.Allocated)</td>
+                            <td class="num">@Fmt.Peso(f.Disbursed)</td>
+                            <td class="num"><strong>@Fmt.Peso(f.Remaining)</strong></td>
+                            <td style="min-width:130px"><div class="progress" style="margin:0"><span style="width:@(f.UsedPct)%"></span></div><small class="muted">@f.UsedPct%</small></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

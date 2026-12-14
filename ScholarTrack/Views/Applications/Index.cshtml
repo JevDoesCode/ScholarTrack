@@ -1,0 +1,65 @@
+@model MyApplicationsVM
+@{
+    ViewData["Title"] = "My applications";
+    ViewData["Subtitle"] = "Everything you have started or submitted.";
+    string[] chips = { AppStatus.Draft, AppStatus.Submitted, AppStatus.UnderReview, AppStatus.NeedsRevision, AppStatus.Approved, AppStatus.Rejected };
+}
+@section HeaderActions {
+    <a class="btn btn-lime" asp-action="Form">@Html.Icon("plus", 14) New application</a>
+}
+
+<div class="card">
+    <div class="chips" style="margin-bottom:16px">
+        <a class="chip @(string.IsNullOrEmpty(Model.Status) ? "active" : "")" asp-action="Index">All <span class="count">@Model.Total</span></a>
+        @foreach (var c in chips)
+        {
+            if (Model.Counts.TryGetValue(c, out var n) && n > 0)
+            {
+                <a class="chip @(Model.Status == c ? "active" : "")" asp-action="Index" asp-route-status="@c">@c <span class="count">@n</span></a>
+            }
+        }
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">
+            <strong>@(Model.Total == 0 ? "No applications yet" : "No applications with this status")</strong>
+            @if (Model.Total == 0) { <text>Start your first application to apply for a scholarship.<br /><br /><a class="btn btn-lime btn-sm" asp-action="Form">Start an application</a></text> }
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>#</th><th>Program</th><th>GWA</th><th>Status</th><th>Eligibility</th><th>Last update</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var a in Model.Items)
+                {
+                    <tr>
+                        <td><strong>#@a.ApplicationId</strong></td>
+                        <td>@a.Program?.Name</td>
+                        <td>@(a.Gwa > 0 ? Fmt.Gwa(a.Gwa) : "—")</td>
+                        <td>@Html.StatusBadge(a.Status)</td>
+                        <td>@Html.EligibilityBadge(a.IsEligible, a.Status != AppStatus.Draft)</td>
+                        <td class="muted">@Fmt.ShortDate(a.UpdatedAt ?? a.CreatedAt)</td>
+                        <td class="actions">
+                            @if (a.Status == AppStatus.Draft)
+                            {
+                                <a class="btn btn-sm btn-lime" asp-action="Form" asp-route-id="@a.ApplicationId">Resume</a>
+                            }
+                            else if (a.Status == AppStatus.NeedsRevision)
+                            {
+                                <a class="btn btn-sm btn-lime" asp-action="Details" asp-route-id="@a.ApplicationId">Fix &amp; resubmit</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-sm" asp-action="Details" asp-route-id="@a.ApplicationId">View</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

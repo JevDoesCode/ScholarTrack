@@ -1,0 +1,50 @@
+@model int
+@{
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_PlainLayout";
+    var (title, text) = Model switch
+    {
+        403 => ("Access Denied", "Your role does not have permission to open this page."),
+        404 => ("Page not found", "We could not find what you were looking for."),
+        500 => ("Something went wrong", "An unexpected error occurred. Please try again."),
+        _ => ("Request problem", "The request could not be completed.")
+    };
+    ViewData["Title"] = title;
+
+    // Which accounts may open the page that was refused (403 only).
+    string original = (Context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>()?.OriginalPath ?? "").Trim('/');
+    string area = original.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+    string allowed = area.ToLowerInvariant() switch
+    {
+        "scholars" or "stipends" or "billing" or "users" or "programs" or "announcements" => "Admin",
+        "review" or "gradeverification" => "Evaluator and Admin",
+        "applications" or "mystipends" or "gwa" => "Student",
+        _ => ""
+    };
+    string role = User.IsInRole(RoleNames.Admin) ? "an Admin" : User.IsInRole(RoleNames.Evaluator) ? "an Evaluator" : User.IsInRole(RoleNames.Student) ? "a Student" : "";
+    if (Model == 403 && role != "")
+        text = allowed == "" ? $"You are signed in as {role}. Your role does not have permission to open this page."
+                             : $"You are signed in as {role}. This page is only available to {allowed} accounts.";
+}
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="card status-card">
+        <div class="status-code">@Model</div>
+        <h2>@title</h2>
+        <p class="muted">@text</p>
+        <div class="row" style="justify-content:center">
+            <a class="btn btn-lime" asp-controller="Dashboard" asp-action="Index">Back to dashboard</a>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form"><button class="btn" type="submit">Log out</button></form>
+        </div>
+    </div>
+}
+else
+{
+    <div class="status-wrap">
+        <div class="card status-card">
+            <div class="status-code">@Model</div>
+            <h2>@title</h2>
+            <p class="muted">@text</p>
+            <a class="btn btn-lime" asp-controller="Account" asp-action="Login">Go to login</a>
+        </div>
+    </div>
+}

@@ -1,0 +1,37 @@
+@model LoginVM
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Log in";
+}
+@section Hero {
+    <h2>Apply. Stay in good standing. Get paid on time.</h2>
+    <ul class="ticks">
+        <li>@Html.Icon("check", 14) Track every application, start to finish</li>
+        <li>@Html.Icon("check", 14) Automatic eligibility checks on submit</li>
+        <li>@Html.Icon("check", 14) Stipends released only to compliant scholars</li>
+    </ul>
+}
+
+<h1>Welcome back</h1>
+<p class="sub">Log in to your ScholarTrack account.</p>
+
+<form asp-action="Login" method="post" class="stack" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+
+    <div class="field">
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" class="input" placeholder="name@@email.com" autocomplete="username" autofocus />
+        <span asp-validation-for="Email" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Password</label>
+        <input asp-for="Password" class="input" placeholder="••••••••" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="field-error"></span>
+    </div>
+    <label class="check"><input asp-for="RememberMe" type="checkbox" /> <span>Remember me</span></label>
+
+    <button type="submit" class="btn btn-lime btn-block">Log in</button>
+</form>
+
+<p class="auth-alt">New student? <a asp-action="Register">Create an account</a></p>

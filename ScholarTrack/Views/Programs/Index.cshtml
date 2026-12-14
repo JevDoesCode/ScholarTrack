@@ -1,0 +1,117 @@
+@model ProgramsVM
+@{
+    ViewData["Title"] = "Programs";
+    ViewData["Subtitle"] = "Eligibility rules, standing cut-offs, rubric and budget per scholarship program.";
+    var f = Model.Form;
+}
+@section HeaderActions {
+    <a class="btn btn-lime" asp-action="Index" asp-route-id="0">@Html.Icon("plus", 14) New program</a>
+}
+
+<div class="layout even" style="grid-template-columns: 300px minmax(0,1fr)">
+    <div class="card">
+        <div class="card-head"><div class="card-title">Scholarship programs</div></div>
+        @if (Model.Programs.Count == 0)
+        {
+            <div class="empty"><strong>No programs yet</strong>Create your first program to open applications.</div>
+        }
+        else
+        {
+            <div class="program-list">
+                @foreach (var p in Model.Programs)
+                {
+                    <a class="program-item @(!Model.IsNew && p.ProgramId == f.ProgramId ? "active" : "")" asp-action="Index" asp-route-id="@p.ProgramId">
+                        <div><strong>@p.Name</strong><small>Max GWA @Fmt.Gwa(p.MaxGwa) · @Fmt.PesoShort(p.TotalBudget)</small></div>
+                        @Html.Icon("pencil", 14)
+                    </a>
+                }
+            </div>
+        }
+    </div>
+
+    <div>
+        <form id="program-form" asp-action="Save" method="post" novalidate>
+            <input type="hidden" name="Form.ProgramId" value="@f.ProgramId" />
+            <div asp-validation-summary="All" class="form-error" style="margin-bottom:16px"></div>
+
+            <div class="card">
+                <div class="card-head"><div><div class="card-title">@(Model.IsNew ? "New program" : f.Name)</div><div class="card-sub">Program details</div></div></div>
+                <div class="form-grid">
+                    <div class="field"><label for="p-name">Program name</label><input id="p-name" name="Form.Name" value="@f.Name" class="input" placeholder="CHED TES" maxlength="100" /><span class="field-error">@Html.ValidationMessage("Form.Name")</span></div>
+                    <div class="field"><label for="p-stipend">Stipend per scholar (₱)</label><input id="p-stipend" name="Form.DefaultStipend" value="@Fmt.Num(f.DefaultStipend)" type="number" step="0.01" min="0" class="input" /><span class="hint">Used when generating a payout schedule.</span></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><div><div class="card-title">Eligibility rules</div><div class="card-sub">Checked automatically when a student submits.</div></div></div>
+                <div class="form-grid three">
+                    <div class="field"><label for="p-max">Maximum GWA</label><input id="p-max" name="Form.MaxGwa" value="@Fmt.Gwa(f.MaxGwa)" type="number" step="0.01" min="1" max="5" class="input" /></div>
+                    <div class="field"><label for="p-min-y">Year level from</label><input id="p-min-y" name="Form.MinYearLevel" value="@f.MinYearLevel" type="number" min="1" max="10" class="input" /></div>
+                    <div class="field"><label for="p-max-y">Year level to</label><input id="p-max-y" name="Form.MaxYearLevel" value="@f.MaxYearLevel" type="number" min="1" max="10" class="input" /></div>
+                </div>
+                <div class="field" style="margin-top:14px"><label for="p-courses">Allowed courses</label><input id="p-courses" name="Form.AllowedCourses" value="@f.AllowedCourses" class="input" placeholder="BSIT, BSCS (leave empty for any course)" /></div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><div><div class="card-title">Standing cut-offs</div><div class="card-sub">A term GWA up to each value earns that standing.</div></div><span class="pill pill-dashed">Seed values, to be confirmed</span></div>
+                <div class="form-grid four">
+                    <div class="field"><label for="p-good">Good up to</label><input id="p-good" name="Form.GoodMaxGwa" value="@Fmt.Gwa(f.GoodMaxGwa)" type="number" step="0.01" min="1" max="5" class="input" /></div>
+                    <div class="field"><label for="p-warn">Warning up to</label><input id="p-warn" name="Form.WarningMaxGwa" value="@Fmt.Gwa(f.WarningMaxGwa)" type="number" step="0.01" min="1" max="5" class="input" /></div>
+                    <div class="field"><label for="p-prob">Probation up to</label><input id="p-prob" name="Form.ProbationMaxGwa" value="@Fmt.Gwa(f.ProbationMaxGwa)" type="number" step="0.01" min="1" max="5" class="input" /></div>
+                    <div class="field"><label>Terminated</label><input class="input" value="Above probation" readonly /></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <div><div class="card-title">Rubric criteria</div><div class="card-sub">Weights must total 100%. Evaluators score each criterion from 0 to 100.</div></div>
+                    <div class="row"><span id="weight-ok" class="pill pill-solid hidden">@Html.Icon("check", 12) Verified · 100%</span><span id="weight-bad" class="pill pill-bold hidden">@Html.Icon("alert", 12) Total <span id="weight-total">0%</span></span></div>
+                </div>
+                <div class="criteria-head"><span>Criterion</span><span>Weight %</span><span></span></div>
+                <div id="criteria-rows">
+                    @for (int i = 0; i < f.Criteria.Count; i++)
+                    {
+                        <div class="criteria-row">
+                            <input type="hidden" name="Form.Criteria[@i].CriterionId" value="@f.Criteria[i].CriterionId" />
+                            <input class="input" name="Form.Criteria[@i].Name" value="@f.Criteria[i].Name" placeholder="Academic merit" />
+                            <input class="input" name="Form.Criteria[@i].Weight" value="@(f.Criteria[i].Weight != null ? Fmt.Num(f.Criteria[i].Weight!.Value) : "")" type="number" step="0.01" min="0" max="100" data-weight />
+                            <button type="button" class="btn btn-icon" data-remove-row title="Remove criterion">@Html.Icon("x", 14)</button>
+                        </div>
+                    }
+                </div>
+                <button type="button" id="add-criterion" class="btn btn-sm" style="margin-top:8px">@Html.Icon("plus", 12) Add criterion</button>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><div><div class="card-title">Budget</div><div class="card-sub">Remaining = Total budget − Disbursed. Allocated and disbursed update automatically.</div></div></div>
+                <div class="form-grid four">
+                    <div class="field"><label for="p-total">Total budget (₱)</label><input id="p-total" name="Form.TotalBudget" value="@Fmt.Num(f.TotalBudget)" type="number" step="0.01" min="0" class="input" /></div>
+                    <div class="field"><label>Allocated</label><input class="input" value="@Fmt.Peso(f.AllocatedAmount)" readonly /></div>
+                    <div class="field"><label>Disbursed</label><input class="input" value="@Fmt.Peso(f.DisbursedAmount)" readonly /></div>
+                    <div class="field"><label>Remaining</label><input class="input" value="@Fmt.Peso(f.RemainingBudget)" readonly /></div>
+                </div>
+            </div>
+
+            <div class="row" style="margin-top:16px">
+                <button type="submit" class="btn btn-lime">Save changes</button>
+                <a class="btn" asp-action="Index" asp-route-id="@(Model.IsNew ? null : f.ProgramId)">Cancel</a>
+            </div>
+
+            <template id="criteria-template">
+                <div class="criteria-row">
+                    <input type="hidden" name="Form.Criteria[0].CriterionId" value="0" />
+                    <input class="input" name="Form.Criteria[0].Name" placeholder="Academic merit" />
+                    <input class="input" name="Form.Criteria[0].Weight" type="number" step="0.01" min="0" max="100" data-weight />
+                    <button type="button" class="btn btn-icon" data-remove-row title="Remove criterion">@Html.Icon("x", 14)</button>
+                </div>
+            </template>
+        </form>
+
+        @if (!Model.IsNew)
+        {
+            <form asp-action="Delete" asp-route-id="@f.ProgramId" method="post" data-confirm="Soft delete this program? Programs with applications or stipends cannot be deleted." style="margin-top:16px">
+                <button class="btn btn-sm" type="submit">@Html.Icon("trash", 14) Delete program</button>
+            </form>
+        }
+    </div>
+</div>

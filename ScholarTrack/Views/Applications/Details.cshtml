@@ -1,0 +1,126 @@
+@model ScholarApplication
+@{
+    ViewData["Crumb"] = "My applications";
+    ViewData["Title"] = $"Application #{Model.ApplicationId}";
+    ViewData["Subtitle"] = Model.Program?.Name;
+    bool editable = Model.Status == AppStatus.NeedsRevision;
+    var docs = Model.Documents.Where(d => !d.IsDeleted).OrderBy(d => d.DocumentId).ToList();
+    var elig = EligibilityRules.Evaluate(Model.Program!, Model.Course, Model.YearLevel, Model.Gwa);
+    var lastReviewerComment = Model.Comments.Where(c => c.UserId != Model.UserId).OrderByDescending(c => c.CreatedAt).FirstOrDefault();
+}
+@section HeaderActions {
+    @Html.StatusBadge(Model.Status)
+    @if (editable)
+    {
+        <a class="btn btn-lime" asp-action="Form" asp-route-id="@Model.ApplicationId">Edit details</a>
+    }
+}
+
+@if (Model.Status == AppStatus.NeedsRevision)
+{
+    <div class="banner">
+        @Html.Icon("alert", 18)
+        <div>
+            <strong>Action needed: your evaluator requested changes</strong>
+            <span>@(lastReviewerComment?.Message ?? "Open the comments below, fix the issue and resubmit.")</span>
+        </div>
+    </div>
+}
+else if (Model.Status == AppStatus.Approved)
+{
+    <div class="banner"><span class="stat-ic">@Html.Icon("check", 16)</span><div><strong>Congratulations, you are an approved scholar</strong><span>Encode your term grades in the GWA calculator and watch for stipend updates.</span></div></div>
+}
+
+<div class="card" style="margin-bottom:16px"><partial name="_Stepper" model="StepperVM.ForStatus(Model.Status)" /></div>
+
+<div class="layout">
+    <div>
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Documents</div><div class="card-sub">An evaluator verifies each file.</div></div></div>
+            @foreach (var type in DocTypes.Required)
+            {
+                var d = docs.LastOrDefault(x => x.DocumentType == type);
+                if (d != null)
+                {
+                    <div class="doc">
+                        <span class="doc-ic">@Html.Icon("file", 16)</span>
+                        <div class="doc-meta"><strong>@type</strong><small>@d.OriginalFileName · @Fmt.Size(d.FileSize)</small></div>
+                        <div class="doc-actions">
+                            @if (d.IsVerified) { <span class="pill pill-solid">@Html.Icon("check", 12) Verified</span> } else { <span class="pill pill-dashed">Pending</span> }
+                            <a class="btn btn-sm" asp-controller="Files" asp-action="Document" asp-route-id="@d.DocumentId" target="_blank">View</a>
+                            @if (editable)
+                            {
+                                <form asp-action="ReplaceDocument" asp-route-id="@Model.ApplicationId" method="post" enctype="multipart/form-data" class="inline-form">
+                                    <input type="hidden" name="type" value="@type" />
+                                    <label class="btn btn-sm btn-outline" style="cursor:pointer">Replace<input type="file" name="file" accept=".pdf,.jpg,.png" hidden data-autosubmit /></label>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                }
+                else if (editable)
+                {
+                    <form asp-action="ReplaceDocument" asp-route-id="@Model.ApplicationId" method="post" enctype="multipart/form-data" style="margin-top:10px">
+                        <input type="hidden" name="type" value="@type" />
+                        <label class="dropzone"><span class="dz-ic">@Html.Icon("upload", 16)</span><strong>Upload @type</strong><small>.pdf .jpg .png · max 5 MB</small><span class="dz-name"></span><input type="file" name="file" accept=".pdf,.jpg,.png" data-autosubmit /></label>
+                    </form>
+                }
+                else
+                {
+                    <div class="doc"><span class="doc-ic dark">@Html.Icon("file", 16)</span><div class="doc-meta"><strong>@type</strong><small>Not uploaded</small></div></div>
+                }
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-head"><div><div class="card-title">Comments</div><div class="card-sub">Conversation with your evaluator.</div></div></div>
+            @if (Model.Comments.Count == 0)
+            {
+                <p class="muted">No comments yet.</p>
+            }
+            @foreach (var c in Model.Comments.OrderBy(c => c.CreatedAt))
+            {
+                bool mine = c.UserId == Model.UserId;
+                <div class="comment">
+                    @Html.Avatar(c.User?.FullName, mine ? "" : "avatar-lime")
+                    <div><strong>@(mine ? "You" : c.User?.FullName) <small>· @Fmt.Stamp(c.CreatedAt)</small></strong><p>@c.Message</p></div>
+                </div>
+            }
+            <form asp-action="Comment" asp-route-id="@Model.ApplicationId" method="post" class="stack" style="margin-top:16px">
+                <textarea name="message" class="textarea" maxlength="2000" placeholder="Write a reply…" required></textarea>
+                <div><button type="submit" class="btn btn-dark btn-sm">@Html.Icon("send", 14) Send</button></div>
+            </form>
+        </div>
+    </div>
+
+    <aside>
+        <div class="card">
+            <div class="card-title" style="margin-bottom:6px">Details</div>
+            <div class="kv">
+                <div><span>Program</span><strong>@Model.Program?.Name</strong></div>
+                <div><span>Student ID</span><strong>@Model.StudentId</strong></div>
+                <div><span>Course</span><strong>@Model.Course</strong></div>
+                <div><span>Year level</span><strong>@Model.YearLevel</strong></div>
+                <div><span>GWA</span><strong>@Fmt.Gwa(Model.Gwa)</strong></div>
+                <div><span>Eligibility</span><strong>@Html.EligibilityBadge(Model.IsEligible)</strong></div>
+                <div><span>Submitted</span><strong>@Fmt.LongDate(Model.SubmittedAt)</strong></div>
+                @if (Model.DecidedAt != null) { <div><span>Decision</span><strong>@Fmt.LongDate(Model.DecidedAt)</strong></div> }
+            </div>
+            @if (!Model.IsEligible && Model.Status != AppStatus.Draft)
+            {
+                <div class="callout" style="margin-top:12px">@Html.Icon("alert", 16)<div><strong>Flagged as ineligible</strong>@foreach (var r in elig.Reasons) { <span class="muted">@r<br /></span> }</div></div>
+            }
+        </div>
+
+        @if (editable)
+        {
+            <div class="card card-lime">
+                <div class="card-title">Ready to resubmit?</div>
+                <p class="muted" style="margin:6px 0 14px;font-size:12.5px">After fixing the items above, send the application back for review.</p>
+                <form asp-action="Resubmit" asp-route-id="@Model.ApplicationId" method="post">
+                    <button type="submit" class="btn btn-dark btn-block">Resubmit application</button>
+                </form>
+            </div>
+        }
+    </aside>
+</div>
