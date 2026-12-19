@@ -1,0 +1,16 @@
+@{ ViewData["Title"] = "Log in"; }
+<h1>Log in</h1>
+@if (ViewBag.Error != null) { <div class="flag">@ViewBag.Error</div> }
+<form method="post" asp-action="Login">
+    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+    <label>Email</label>
+    <input type="email" name="email" required />
+    <label>Password</label>
+    <input type="password" name="password" required />
+    <label class="check"><input type="checkbox" name="rememberMe" value="true" /> Remember me</label>
+    <div class="actions">
+        <button type="submit">Log in</button>
+        <a href="@Url.Action("Register")">Create a student account</a>
+    </div>
+</form>
+<p class="muted">Demo: admin&#64;scholartrack.local (Admin&#64;123), evaluator&#64;scholartrack.local (Evaluator&#64;123), student&#64;scholartrack.local (Student&#64;123)</p>

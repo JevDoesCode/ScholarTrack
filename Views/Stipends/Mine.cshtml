@@ -1,0 +1,30 @@
+@model List<Disbursement>
+@{ ViewData["Title"] = "My stipends"; }
+<h1>My stipends</h1>
+<p class="muted">Your payouts and what is holding them. A stipend is held until grades and documents are verified and your standing is Good.</p>
+<div class="card table-wrap">
+@if (Model.Count == 0)
+{
+    <p class="muted">No stipends yet. They appear after your application is approved and the Admin generates the schedule.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Term</th><th>Program</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model)
+        {
+            <tr>
+                <td>@d.Term</td>
+                <td>@d.Program?.Name</td>
+                <td>@d.Amount.ToString("N2")</td>
+                <td>
+                    <span class="tag @(d.Status == PaymentStatus.Released ? "tag-released" : d.Status == PaymentStatus.OnHold ? "tag-flag" : "")">@(d.Status == PaymentStatus.OnHold ? "On Hold" : d.Status.ToString())</span>
+                    @if (!string.IsNullOrEmpty(d.HoldReason)) { <br /><span class="muted">Hold reason: @d.HoldReason</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+</div>

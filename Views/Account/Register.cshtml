@@ -1,0 +1,20 @@
+@{ ViewData["Title"] = "Create account"; }
+<h1>Create a student account</h1>
+@if (ViewBag.Error != null) { <div class="flag">@ViewBag.Error</div> }
+<form method="post" asp-action="Register">
+    <label>Full name</label>
+    <input name="fullName" required />
+    <label>Student ID</label>
+    <input name="studentId" required />
+    <label>Email</label>
+    <input type="email" name="email" required />
+    <label>Password</label>
+    <input type="password" name="password" required />
+    <p class="muted">At least 6 characters, with an uppercase letter and a number.</p>
+    <label>Confirm password</label>
+    <input type="password" name="confirmPassword" required />
+    <div class="actions">
+        <button type="submit">Create account</button>
+        <a href="@Url.Action("Login")">I already have an account</a>
+    </div>
+</form>

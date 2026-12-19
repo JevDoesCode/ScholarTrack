@@ -1,0 +1,40 @@
+@model ScholarListViewModel
+@{ ViewData["Title"] = "Scholars"; }
+<h1>Scholars</h1>
+<p class="muted">Approved applicants in the registry</p>
+<form method="get" class="search search-row">
+    <input type="search" name="search" value="@Model.Search" placeholder="Search name or student ID" />
+    <select name="programId">
+        <option value="">All programs</option>
+        @foreach (var p in Model.Programs)
+        {
+            <option value="@p.ProgramId" selected="@(Model.ProgramId == p.ProgramId)">@p.Name</option>
+        }
+    </select>
+    <button type="submit">Search</button>
+</form>
+<div class="card table-wrap">
+@if (Model.Rows.Count == 0)
+{
+    <p class="muted">No scholars match.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Scholar</th><th>Program</th><th>Year</th><th>GWA</th><th>Standing</th><th>Stipend</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td>@r.Application.User?.FullName<br /><span class="muted">@r.Application.StudentId</span></td>
+                <td>@r.Application.Program?.Name</td>
+                <td>@r.Application.YearLevel</td>
+                <td>@(r.Gwa?.ToString("0.00") ?? "-")</td>
+                <td><span class="tag">@r.Standing</span></td>
+                <td><span class="tag @(r.Stipend == "Released" ? "tag-released" : r.Stipend == "OnHold" ? "tag-flag" : "")">@(r.Stipend == "OnHold" ? "On Hold" : r.Stipend)</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+</div>

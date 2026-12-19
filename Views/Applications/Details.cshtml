@@ -1,0 +1,99 @@
+@model ScholarApplication
+@{
+    ViewData["Title"] = "Application #" + Model.ApplicationId;
+    var isStudent = User.IsInRole(AppRoles.Student);
+    var editable = isStudent && (Model.Status == ApplicationStatus.Draft || Model.Status == ApplicationStatus.NeedsRevision);
+    var allUploaded = ScholarOptions.RequiredDocs.All(t => Model.Documents.Any(d => d.DocumentType == t));
+}
+<div class="bar">
+    <h1>Application #@Model.ApplicationId</h1>
+    <span class="tag @(Model.Status == ApplicationStatus.Approved ? "tag-released" : "")">@Model.Status</span>
+</div>
+
+@if (Model.Status != ApplicationStatus.Draft && !Model.IsEligible)
+{
+    <div class="flag">Ineligible flag: @Model.EligibilityNote. It stays visible on the record.</div>
+}
+
+<div class="card">
+    <dl class="details">
+        <dt>Applicant</dt><dd>@Model.User?.FullName</dd>
+        <dt>Student ID</dt><dd>@Model.StudentId</dd>
+        <dt>Program</dt><dd>@Model.Program?.Name</dd>
+        <dt>Course</dt><dd>@Model.Course</dd>
+        <dt>Year level</dt><dd>@Model.YearLevel</dd>
+        <dt>GWA</dt><dd>@Model.Gwa.ToString("0.00")</dd>
+        <dt>Submitted</dt><dd>@(Model.SubmittedAt?.ToString("MMM d, yyyy") ?? "Not yet")</dd>
+        @if (!string.IsNullOrEmpty(Model.EvaluatorNote))
+        {
+            <dt>Reviewer note</dt><dd>@Model.EvaluatorNote</dd>
+        }
+    </dl>
+</div>
+
+<h2>Documents</h2>
+<p class="muted">Both are required before you can submit. .pdf, .jpg or .png, up to 5 MB each.</p>
+<div class="card table-wrap">
+    <table>
+        <thead><tr><th>Type</th><th>File</th><th>Verified</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var type in ScholarOptions.RequiredDocs)
+        {
+            var doc = Model.Documents.FirstOrDefault(d => d.DocumentType == type);
+            <tr>
+                <td>@type</td>
+                <td>
+                    @if (doc == null) { <span class="muted">Missing</span> }
+                    else { <a asp-action="Download" asp-route-documentId="@doc.DocumentId">@doc.OriginalFileName</a> }
+                </td>
+                <td>
+                    @if (doc == null) { <span class="tag">Missing</span> }
+                    else if (doc.IsVerified) { <span class="tag tag-released">Verified</span> }
+                    else { <span class="tag">Not verified</span> }
+                </td>
+                <td>
+                    @if (editable)
+                    {
+                        <form method="post" asp-action="Upload" asp-route-id="@Model.ApplicationId" enctype="multipart/form-data" class="form-row">
+                            <input type="hidden" name="documentType" value="@type" />
+                            <input type="file" name="file" />
+                            <button type="submit">@(doc == null ? "Upload" : "Replace")</button>
+                        </form>
+                    }
+                    else if (!isStudent && doc != null)
+                    {
+                        <form method="post" asp-action="Verify" class="inline">
+                            <input type="hidden" name="documentId" value="@doc.DocumentId" />
+                            <input type="hidden" name="verify" value="@((!doc.IsVerified).ToString().ToLower())" />
+                            <button type="submit">@(doc.IsVerified ? "Unverify" : "Verify")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (editable)
+{
+    <form method="post" asp-action="Submit" asp-route-id="@Model.ApplicationId" class="actions">
+        <button type="submit" disabled="@(!allUploaded)">@(Model.Status == ApplicationStatus.NeedsRevision ? "Resubmit application" : "Submit application")</button>
+        @if (!allUploaded) { <span class="muted">Submit unlocks when both documents are uploaded.</span> }
+    </form>
+}
+
+@if (!isStudent && Model.Status == ApplicationStatus.Submitted)
+{
+    <h2>Decision</h2>
+    <form method="post" asp-action="Decide" asp-route-id="@Model.ApplicationId" class="card">
+        <label>Note for the applicant</label>
+        <textarea name="note" rows="3" placeholder="Add a note for the applicant..."></textarea>
+        <div class="actions">
+            <button type="submit" name="decision" value="revise">Needs revision</button>
+            <button type="submit" name="decision" value="reject">Reject</button>
+            @if (User.IsInRole(AppRoles.Admin)) { <button type="submit" name="decision" value="approve">Approve award</button> }
+        </div>
+        @if (!User.IsInRole(AppRoles.Admin)) { <p class="muted">The Admin approves the award.</p> }
+    </form>
+}

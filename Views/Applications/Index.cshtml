@@ -1,0 +1,50 @@
+@model List<ScholarApplication>
+@{
+    ViewData["Title"] = "Applications";
+    var status = (ApplicationStatus?)ViewBag.Status;
+}
+<div class="bar">
+    <h1>@(User.IsInRole(AppRoles.Student) ? "My applications" : "Applications")</h1>
+    @if (User.IsInRole(AppRoles.Student)) { <a class="btn" asp-action="Create">New application</a> }
+</div>
+<p class="muted">Track every application from draft to decision</p>
+<form method="get" class="search-row">
+    <select name="status">
+        <option value="">All statuses</option>
+        @foreach (var s in Enum.GetValues<ApplicationStatus>())
+        {
+            <option value="@s" selected="@(status == s)">@s</option>
+        }
+    </select>
+    <button type="submit">Filter</button>
+</form>
+<div class="card table-wrap">
+@if (Model.Count == 0)
+{
+    <p class="muted">No applications yet.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>#</th><th>Applicant</th><th>Program</th><th>GWA</th><th>Status</th><th>Eligibility</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.ApplicationId</td>
+                <td>@a.User?.FullName</td>
+                <td>@a.Program?.Name</td>
+                <td>@a.Gwa.ToString("0.00")</td>
+                <td><span class="tag @(a.Status == ApplicationStatus.Approved ? "tag-released" : "")">@a.Status</span></td>
+                <td>
+                    @if (a.Status == ApplicationStatus.Draft) { <span class="muted">Not checked yet</span> }
+                    else if (a.IsEligible) { <span class="tag">Eligible</span> }
+                    else { <span class="tag tag-flag">Ineligible</span> }
+                </td>
+                <td><a class="btn" asp-action="Details" asp-route-id="@a.ApplicationId">Open</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+</div>

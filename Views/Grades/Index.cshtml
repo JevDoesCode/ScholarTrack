@@ -1,0 +1,42 @@
+@model GradesViewModel
+@{ ViewData["Title"] = "GWA calculator"; }
+<h1>GWA calculator</h1>
+<p class="muted">@ScholarOptions.CurrentTerm. Encode your term grades and see your standing right away.</p>
+
+<div class="g2">
+    <form method="post" asp-action="Save" class="card">
+        <h2 style="margin-top:0">Unit-weighted GWA</h2>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Subject</th><th>Units</th><th>Grade</th></tr></thead>
+            <tbody>
+            @for (var i = 0; i < Model.Rows.Count; i++)
+            {
+                <tr>
+                    <td><input name="rows[@i].SubjectCode" value="@Model.Rows[i].SubjectCode" disabled="@Model.IsVerified" /></td>
+                    <td><input type="number" name="rows[@i].Units" min="1" max="12" value="@Model.Rows[i].Units" disabled="@Model.IsVerified" /></td>
+                    <td><input type="number" name="rows[@i].Grade" step="0.01" min="1" max="5" value="@Model.Rows[i].Grade" disabled="@Model.IsVerified" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        <p class="muted">Units 1 to 12. Grades 1.00 to 5.00. GWA = sum(grade x units) / sum(units)</p>
+        <div class="actions"><button type="submit" disabled="@Model.IsVerified">Calculate &amp; save term grades</button></div>
+    </form>
+
+    <div class="card">
+        <h2 style="margin-top:0">Result</h2>
+        @if (Model.HasGrades)
+        {
+            <span class="big">@Model.Gwa.ToString("0.00")</span>
+            <span class="tag">@Model.Standing</span>
+            <p class="muted">Good up to @Model.Application.Program!.GoodMaxGwa.ToString("0.00"), Warning up to @Model.Application.Program.WarningMaxGwa.ToString("0.00"), Probation up to @Model.Application.Program.ProbationMaxGwa.ToString("0.00"), then Terminated.</p>
+            <p>@(Model.IsVerified ? "An evaluator verified these grades." : "Not verified. An evaluator checks them against your Grade Slip.")</p>
+        }
+        else
+        {
+            <p class="muted">Save your grades to see your GWA and standing.</p>
+        }
+    </div>
+</div>

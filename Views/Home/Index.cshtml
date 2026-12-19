@@ -1,0 +1,28 @@
+@model Dictionary<string, int>
+@{ ViewData["Title"] = "Dashboard"; }
+<h1>Welcome, @ViewBag.Name</h1>
+<p class="muted">Signed in as @(User.IsInRole(AppRoles.Admin) ? "Admin" : User.IsInRole(AppRoles.Evaluator) ? "Evaluator" : "Student")</p>
+<div class="stats">
+    @foreach (var s in Model)
+    {
+        <div class="card"><span class="big">@s.Value</span>@s.Key</div>
+    }
+</div>
+<div class="card">
+    <h2 style="margin-top:0">Quick links</h2>
+    <div class="form-row">
+        @if (User.IsInRole(AppRoles.Student))
+        {
+            <a class="btn" asp-controller="Applications" asp-action="Create">New application</a>
+            <a class="btn" asp-controller="Grades" asp-action="Index">GWA calculator</a>
+            <a class="btn" asp-controller="Stipends" asp-action="Mine">My stipends</a>
+        }
+        else
+        {
+            <a class="btn" asp-controller="Applications" asp-action="Index" asp-route-status="Submitted">Open review queue</a>
+            <a class="btn" asp-controller="Grades" asp-action="Verification">Grade verification</a>
+            <a class="btn" asp-controller="Scholars" asp-action="Index">Scholars</a>
+            @if (User.IsInRole(AppRoles.Admin)) { <a class="btn" asp-controller="Stipends" asp-action="Index">Stipends</a> }
+        }
+    </div>
+</div>

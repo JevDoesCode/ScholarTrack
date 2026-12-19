@@ -1,0 +1,42 @@
+@model ReviewViewModel
+@{
+    ViewData["Title"] = "Review grades";
+    var slip = Model.Application.Documents.FirstOrDefault(d => d.DocumentType == "Grade Slip");
+}
+<p><a asp-action="Verification">Back to grade verification</a></p>
+<h1>@Model.Application.User?.FullName</h1>
+<p class="muted">@Model.Application.Program?.Name, @ScholarOptions.CurrentTerm</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="card"><p>This scholar has not entered any grades yet.</p></div>
+}
+else
+{
+    <div class="g2">
+        <div class="card table-wrap">
+            <table>
+                <thead><tr><th>Subject</th><th>Units</th><th>Grade</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr><td>@r.SubjectCode</td><td>@r.Units</td><td>@r.GradeValue.ToString("0.00")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="card">
+            <span class="big">@Model.Gwa.ToString("0.00")</span>
+            <span class="tag">@Model.Standing</span>
+            <p class="muted">Verifying confirms standing and unlocks the stipend.</p>
+            <p>Grade Slip:
+                @if (slip == null) { <span class="muted">not uploaded</span> }
+                else { <a asp-controller="Applications" asp-action="Download" asp-route-documentId="@slip.DocumentId">@slip.OriginalFileName</a> }
+            </p>
+            <form method="post" asp-action="Verify" asp-route-id="@Model.Application.ApplicationId" class="actions">
+                <input type="hidden" name="verify" value="@((!Model.IsVerified).ToString().ToLower())" />
+                <button type="submit">@(Model.IsVerified ? "Set back to unverified" : "Verify grades")</button>
+            </form>
+        </div>
+    </div>
+}

@@ -1,0 +1,59 @@
+@model List<Disbursement>
+@{
+    ViewData["Title"] = "Stipends";
+    var programs = (List<ScholarshipProgram>)ViewBag.Programs;
+}
+<div class="bar">
+    <h1>Stipends</h1>
+    <form method="post" asp-action="Generate"><button type="submit">Generate schedule</button></form>
+</div>
+<p class="muted">Release stipends to compliant scholars. @ScholarOptions.CurrentTerm</p>
+
+<div class="stats">
+    @foreach (var p in programs)
+    {
+        <div class="card">
+            <strong>@p.Name</strong>
+            <span class="big">@p.RemainingBudget.ToString("N0")</span>
+            <span class="muted">remaining of @p.TotalBudget.ToString("N0")</span><br />
+            <span class="muted">Disbursed @p.DisbursedAmount.ToString("N0")</span>
+        </div>
+    }
+</div>
+
+<h2>Stipend schedule</h2>
+<div class="card table-wrap">
+@if (Model.Count == 0)
+{
+    <p class="muted">No stipends yet. Generate the schedule after approving scholars.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Scholar</th><th>Program</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var d in Model)
+        {
+            <tr>
+                <td>@d.Application?.User?.FullName</td>
+                <td>@d.Program?.Name</td>
+                <td>@d.Amount.ToString("N2")</td>
+                <td>
+                    <span class="tag @(d.Status == PaymentStatus.Released ? "tag-released" : d.Status == PaymentStatus.OnHold ? "tag-flag" : "")">@(d.Status == PaymentStatus.OnHold ? "On Hold" : d.Status.ToString())</span>
+                    @if (!string.IsNullOrEmpty(d.HoldReason)) { <br /><span class="muted">Hold reason: @d.HoldReason</span> }
+                </td>
+                <td>
+                    @if (d.Status != PaymentStatus.Released)
+                    {
+                        <form method="post" asp-action="Release" asp-route-id="@d.DisbursementId" class="inline">
+                            <button type="submit" disabled="@(d.Status == PaymentStatus.OnHold)">Release</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="muted">Release stays disabled until grades and documents are verified and standing is Good. Releasing deducts the amount from the program budget.</p>
+}
+</div>

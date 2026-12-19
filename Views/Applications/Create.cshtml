@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "New application";
+    var programs = (List<ScholarshipProgram>)ViewBag.Programs;
+}
+<h1>New application</h1>
+<p class="muted">Save a draft, then upload your documents and submit.</p>
+<form method="post" asp-action="Create" class="card">
+    <fieldset>
+        <legend>1. Program</legend>
+        <label>Pick the scholarship you are applying for</label>
+        <select name="programId">
+            @foreach (var p in programs)
+            {
+                <option value="@p.ProgramId">@p.Name (max GWA @p.MaxGwa.ToString("0.00"), courses: @p.AllowedCourses)</option>
+            }
+        </select>
+    </fieldset>
+    <fieldset>
+        <legend>2. Academic details</legend>
+        <label>Course</label>
+        <input name="course" placeholder="BSIT" required />
+        <label>Year level</label>
+        <input type="number" name="yearLevel" min="1" max="5" value="3" required />
+        <label>GWA</label>
+        <input type="number" name="gwa" step="0.01" min="1" max="5" required />
+    </fieldset>
+    <div class="actions">
+        <button type="submit">Save draft</button>
+        <a href="@Url.Action("Index")">Cancel</a>
+    </div>
+</form>

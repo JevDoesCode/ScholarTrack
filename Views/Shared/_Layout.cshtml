@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - ScholarTrack</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+@{
+    var ctl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string On(string controller, string? action = null) =>
+        ctl == controller && (action == null || act == action) ? "on" : "";
+    var role = User.IsInRole(AppRoles.Admin) ? "Admin" : User.IsInRole(AppRoles.Evaluator) ? "Evaluator" : "Student";
+}
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="shell">
+        <aside class="side">
+            <a class="brand" asp-controller="Home" asp-action="Index">ScholarTrack</a>
+            <nav>
+                <a class="@On("Home")" asp-controller="Home" asp-action="Index">Dashboard</a>
+                <a class="@On("Applications")" asp-controller="Applications" asp-action="Index">@(role == "Student" ? "My applications" : "Applications")</a>
+                @if (role == "Student")
+                {
+                    <a class="@On("Grades")" asp-controller="Grades" asp-action="Index">GWA calculator</a>
+                    <a class="@On("Stipends")" asp-controller="Stipends" asp-action="Mine">My stipends</a>
+                }
+                else
+                {
+                    <a class="@On("Grades")" asp-controller="Grades" asp-action="Verification">Grade verification</a>
+                    <a class="@On("Scholars")" asp-controller="Scholars" asp-action="Index">Scholars</a>
+                }
+                @if (role == "Admin")
+                {
+                    <a class="@On("Stipends")" asp-controller="Stipends" asp-action="Index">Stipends</a>
+                }
+            </nav>
+            <div class="usercard">
+                <strong>@User.Identity.Name</strong>
+                <span>@role</span>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit">Log out</button></form>
+            </div>
+        </aside>
+        <div class="content">
+            @if (TempData["Message"] != null) { <div class="notice">@TempData["Message"]</div> }
+            @if (TempData["Error"] != null) { <div class="flag">@TempData["Error"]</div> }
+            @RenderBody()
+        </div>
+    </div>
+}
+else
+{
+    <div class="content solo">
+        @if (TempData["Message"] != null) { <div class="notice">@TempData["Message"]</div> }
+        @if (TempData["Error"] != null) { <div class="flag">@TempData["Error"]</div> }
+        @RenderBody()
+    </div>
+}
+</body>
+</html>
